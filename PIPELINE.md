@@ -1,58 +1,78 @@
-# Dakota1890 Pipeline
+# Post-Training Compiler Pipeline (`Dictionary → Extraction → Dataset → SFT → RL`)
 
-This is the canonical step-0 pipeline after the repository audit. It separates the primary Dakota RL chain from the secondary SFT comparison path.
+This document specifies the active architecture in `lexgym/` and `cookbook/`, how it generalizes across **Dakota (Riggs 1890)**, **Cree (Watkins 1865)**, and the planned **Southeastern British Columbia / Ktunaxa (Tolmie & Dawson 1884)** extension, and how it relates to the archived grammar-only path.
 
-## Primary Path
+![Pipeline overview](docs/assets/trillium/pipeline_dictionary_to_rl.png)
 
-```mermaid
-flowchart TD
-    A["Riggs 1890 source<br/>grammardictionar00riggrich.pdf<br/>Dictionary/*.jp2"] --> B["JP2 -> JPEG<br/>scripts/extraction/convert_all_images.py<br/>dakota_extraction.tools.image_converter"]
-    B --> C["Grammar extraction<br/>scripts/extraction/extract_grammar_pages.py"]
-    B --> D["Dictionary extraction<br/>dakota_extraction.run_extraction<br/>or extract_dakota_dictionary_v2.py"]
-    C --> E["Organize grammar rules<br/>scripts/rl/organize_grammar_for_rl.py"]
-    E --> F["Generate RL tasks<br/>scripts/conversion/convert_rules_to_primeintellect.py"]
-    F --> G["Packaged Dakota environment<br/>environments/dakota_grammar_translation"]
-    G --> H["Local RL checks<br/>dakota_rl_training/train.py --check-only"]
-    G --> I["Remote RL path<br/>dakota_rl_training/tinker_train.py"]
-    I --> J["Published adapter<br/>HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-GRPO"]
-    J --> K["Remote inference surfaces<br/>Tinker sampler via run_inference.py<br/>HF endpoint via hf_inference_standalone.py"]
-    D --> L["data/extracted/*.json"]
-    L --> M["training_dataset_builder / provenance checks"]
-```
-
-## Secondary Path
-
-This path stays in the repo as a baseline and educational comparison, not the main story:
+## Canonical 5-stage architecture
 
 ```mermaid
-flowchart TD
-    D["Dictionary extraction<br/>data/extracted/*.json"] --> N["Gemini synthetic QA<br/>scripts/conversion/generate_synthetic_dakota.py"]
-    N --> O["data/bilingual_training_set.jsonl"]
-    O --> P["OpenAI chat conversion<br/>scripts/conversion/convert_extracted_to_chat.py"]
-    P --> Q["OpenAIFineTune/dakota_train.jsonl<br/>OpenAIFineTune/dakota_valid.jsonl"]
-    Q --> R["OpenAI readiness / remote baseline launch<br/>scripts/rl/dakota_openai_finetune.py"]
+flowchart LR
+    subgraph S1["1. Source Witness"]
+        A1["Riggs 1890 (Dakota)<br/>665 scan pp."]
+        A2["Watkins 1865 (Cree)<br/>501 scan pp."]
+        A3["Tolmie & Dawson 1884<br/>SE BC / Ktunaxa + Map"]
+    end
+
+    subgraph S2["2. Extraction & Orthography"]
+        B1["Page VLM Extraction<br/>data/extracted/*.json"]
+        B2["Canonical Orthography Gate<br/>lexgym/orthography.py"]
+    end
+
+    subgraph S3["3. Graph & Verifiable Dataset"]
+        C1["Two-Witness Lexicon Graph<br/>lexgym/build_graph.py"]
+        C2["Zero-Overlap Family Splits<br/>10% heldout_rule + recall"]
+        C3["Anchored Clues + Replayed LOOKUP<br/>lexgym/tasks.py · build_mixed_sft.py"]
+    end
+
+    subgraph S4["4. Stage 1: Mixed-Turn SFT"]
+        D1["Turn-Split LoRA SFT (Tinker)<br/>lexgym/train_sft.py"]
+        D2["Checkpoint Recall Curve<br/>lexgym/recall_curve.py"]
+    end
+
+    subgraph S5["5. Stage 2: RL & Verifier Loop"]
+        E1["Post-SFT GRPO Rollouts<br/>lexgym/tinker_env.py · train_rl.py"]
+        E2["Deterministic Task Scorers<br/>lexgym/scoring.py (8 anti-hack probes)"]
+        E3["Executable Morphology Triage<br/>lexgym/rules.py (attested/licensed/rejected)"]
+    end
+
+    S1 --> B1 --> B2 --> C1 --> C2 --> C3 --> D1 --> D2 --> E1
+    E1 <--> E2
+    E3 --> C3
+    E1 --> F["Open PEFT Adapter + Traces + Speaker Correction Handoff"]
 ```
 
-## Canonical Entry Points
+## Stage contracts and entry points
 
-- Extraction: `python -m dakota_extraction.run_extraction`
-- Grammar extraction: `python scripts/extraction/extract_grammar_pages.py --pages 31-92 --yes`
-- RL task generation: `python scripts/conversion/convert_rules_to_primeintellect.py`
-- Packaged environment: `from dakota_grammar_translation import load_environment`
-- Local RL check: `python dakota_rl_training/train.py --check-only`
-- Remote RL path: `python dakota_rl_training/tinker_train.py ...`
-- Tinker sampler inference: `python run_inference.py --prompt "..."`
-- HF endpoint inference: `python hf_inference_standalone.py --endpoint-url "..." --prompt "..."`
+| Stage | Module / script | Input | Output | Invariant enforced |
+|---|---|---|---|---|
+| **1. Source render** | `dakota_extraction/tools/image_converter.py` | Archival scan PDF / JP2 + georeferenced map | Numbered page JPEGs | Every downstream record retains `scan_page` and `source_image` |
+| **2. Extraction & orthography** | `dakota_extraction/run_extraction.py` · `lexgym/orthography.py` | Page images | `data/extracted/page_*.json` + normalized strings | Raw VLM text is never overwritten; out-of-alphabet strings are quarantined from gold |
+| **3. Graph & dataset** | `python -m lexgym.build_graph` · `python -m lexgym.tasks` · `cookbook/build_mixed_sft.py` | `data/extracted/*.json` | `data/lexicon_graph/` · `data/lexgym_tasks/` · `sft_mixed.jsonl` (`69,461` rows) | 0% word-family overlap between train and `heldout_rule`; `en_to_dak` uses two-witness matches only; replayed `LOOKUP:` turns must score `1.0` |
+| **4. Mixed-turn SFT** | `python -m lexgym.train_sft` · `cookbook/launch_sft_curve_job.py` | `sft_mixed.jsonl` (1 row per assistant turn) | Tinker checkpoints + PEFT adapter (`Inkling-2-Small`, `$33.70`) | Identical token prefix at train and generation time; preserves 100% tool lookup while lifting recall `3% → 83.5%` |
+| **5. Post-SFT RL & verifier** | `python -m lexgym.train_rl --rl-arm {baseline,a1,a2,c1}` · `cookbook/launch_full_rl_pass.py` · `lexgym/scoring.py` · `lexgym/advantages.py` · `lexgym/rules.py` | Stage 1 Tinker checkpoint + `68,911` RL tasks | Post-RL adapter + full rollout traces (`docs/TRACE_SCHEMA.md`) | Span-only scoring (`ANSWER:`), length guard, arm-stamped traces, zero LLM judge, `licensed` forms never promoted to gold without speaker review |
+| **Interactive notebook** | [`cookbook/dakota1890_chain_walkthrough.ipynb`](cookbook/dakota1890_chain_walkthrough.ipynb) ([Colab](https://colab.research.google.com/github/HarleyCoops/Dakota1890/blob/main/cookbook/dakota1890_chain_walkthrough.ipynb)) | `riggs1890-lexicon-graph` + published 4B pilot adapter | Live verifier probes, optional 1-step Tinker smoke (<$0.05), T4 held-out inference | Zero-install end-to-end verification of tasks, scorers, and adapter |
 
-## Current Artifact Counts
+## Language parameterization across volumes
 
-- Organized grammar rules: `1,497`
-- RL tasks: `10,576`
-- OpenAI baseline train split: `980`
-- OpenAI baseline validation split: `245`
+| Component | Dakota (`Dakota1890`) | Cree (`Cree1865`) | Southeastern BC (`Dawson1884` next) |
+|---|---|---|---|
+| **Orthography table** | `ŋ š ć ź ž ḣ ṡ ʼ` + pitch/stress marks (`parse_headword`) | Roman Cree macrons, circumflexes, hyphens, apostrophes (`cree1865.py`) | 19th-century Tolmie/Dawson phonetic notation + modern Ktunaxa orthography mapping |
+| **Witness verification** | Part I (`Dak→Eng`) × Part II (`Eng→Dak`) exact intersection (`5,279` pairs) | Part I (`Eng→Cree`, p. 29) × Part II (`Cree→Eng`, p. 212) multi-reference set (`19,560` entries) | Parallel regional columns + 1884 dialect boundary coordinates (`DawsonMap`) |
+| **Prompt surface scaling** | 8 structural + multi-hop `LOOKUP:` task families (`68,911` RL / `69,461` SFT) | **Cree Contract:** `38,870` anchors → `490,280` varied-clue balanced rows + `38,868` fluency/repair tasks | High-density clue variation + mandatory `LOOKUP:` tool grounding for sparse wordlists |
+| **Packaged environment** | `harleycooper/riggs1890-lexgym` (`environments/riggs1890_lexgym/`) | `harleycooper/cree1865-dictionary-qa` (`v0.2.0`) | Planned `dawson1884-sebc-lexgym` profile |
 
-## Notes
+## Verification & CI checks
 
-- The packaged environment is the Dakota Grammar Gym. It wraps the RL task dataset plus the reward rubric and exposes `load_environment()`.
-- The current published adapter metadata points to `Qwen/Qwen3.6-35B-A3B` with LoRA rank `32`.
-- The local RL check path uses `Qwen/Qwen3-0.6B` for consumer-hardware validation.
+```bash
+# Run offline unit tests: orthography, zero family leakage, identical Hub scorer, and 8 anti-hack probes
+python -m pytest tests/test_lexgym.py -q
+
+# End-to-end scripted policy check (oracle, wrong answer, CoT gold leak, infinite LOOKUP loop)
+python environments/riggs1890_lexgym/tests/e2e_scripted_model.py
+```
+
+## Legacy paths preserved for comparison
+
+- **2025–mid-2026 grammar-only GRPO (`dakota_rl_training/`, `environments/dakota_grammar_translation/`):** Documented in [`docs/EARLIER_GRAMMAR_RUNS_2025_2026.md`](docs/EARLIER_GRAMMAR_RUNS_2025_2026.md) and audited in [`docs/experiments/TINKER_GRANT_CLEAN_RERUN.md`](docs/experiments/TINKER_GRANT_CLEAN_RERUN.md).
+- **Small synthetic chat baseline (`OpenAIFineTune/`):** Retained as an early 980-row supervised reference.

@@ -1,106 +1,39 @@
-# Grant Technical Summary
+# Technical Summary: Archival Dictionaries to Verifiable Post-Training
 
-## What Dakota1890 Does
+## Core thesis
 
-Dakota1890 turns a single historical learning source into a runnable language-model training ecosystem. The source in this case is Stephen Return Riggs' 1890 *Dakota Grammar, Texts, and Ethnography*. The repository ingests scans and page images, extracts structured grammatical and lexical knowledge with vision-language models, converts that knowledge into verifiable training tasks, and uses reinforcement learning to train a model that can produce Dakota-language outputs while preserving orthography and morphology.
+Historical grammars and bilingual dictionaries can be compiled into **auditable, non-hackable post-training environments** (`Dictionary → Extraction → Dataset → SFT → RL + Executable Verifier`) without parallel corpora, teacher distillation, or LLM judges.
 
-The central technical claim is that endangered-language documentation can be converted into executable feedback. Instead of treating a grammar book as static reference material, Dakota1890 treats each extracted rule as a constraint function. That produces a reward environment rather than only a corpus. The result is a pipeline that can move from source pages to a verifier-backed language model even when parallel corpora and native-speaker-labeled training sets are scarce.
+Across two completed historical language builds — **Dakota** (Riggs 1890) and **Cree / nēhiyawēwin** (Watkins 1865) — we show why neither supervised fine-tuning nor reinforcement learning works alone on low-resource structured domains, and how a staged post-training recipe solves both bottlenecks at low compute cost (`$4.73`–`$33.70` per run on Thinking Machines Tinker):
 
-## Why This Matters
+1. **Cold policy-gradient RL fails by exploration starvation and Goodharting.** On `Qwen3-30B-A3B` in both Dakota (`199` steps) and Cree (`800` steps, `490,280` anchored tasks), scalar reward climbed (`0.11 → 0.32` and `0.15 → 0.31`) via length and character-overlap shaping while **exact lexical recall stayed at `0.00–0.03`**. A policy cannot reinforce unfamiliar orthographic sequences it never samples.
+2. **Word-only SFT teaches the lexicon (`3% → 53%`) but erases multi-turn tool use (`79% → 3%`).** Single-turn question-answer supervision trains the policy to answer immediately rather than calling `LOOKUP:`.
+3. **Mixed-turn SFT + post-SFT GRPO + executable rules resolve the trade-off:**
+  - **Stage 1 (Mixed-Trajectory SFT):** Adding environment-verified, turn-split `LOOKUP:` conversations to word tasks on `Inkling-2-Small` (`69,461` rows, 3 passes, `$33.70`) lifted memory recall **`3.0% → 83.5%`**, unseen word-family rules **`44.3% → 81.6%`**, kept 1-hop and 2-hop lookup at **`100%`**, and compressed median output length **`730 → 11` tokens**.
+  - **Stage 2 (Post-SFT GRPO):** Starting GRPO from a word-only SFT checkpoint on `Qwen3.5-4B` (`30` steps, `$1.12`) restored dictionary lookup (**`0.00 → 0.85`** 1-hop, **`0.63`** 2-hop) and lifted unseen-family POS (**`0.38 → 0.73`**) and root analysis (**`0.48 → 0.58`**).
+  - **Executable Morphology Verifier (`lexgym/rules.py`):** Compiling grammar paradigms into deterministic checks (`attested` / `licensed` / `rejected`) explains **`73.6%`** (`81.0%` diacritic-insensitive) of inflected forms in held-out word families on CPU while catching `98` orthographic extraction errors in gold data.
 
-Low-resource language revitalization is often blocked by three engineering problems:
+---
 
-1. source material exists only in historical scans or books
-2. modern supervised datasets are too small or too expensive to create
-3. evaluation is difficult because native-speaker time is precious and should not be wasted on routine data formatting work
+## Measured artifact inventory
 
-Dakota1890 addresses those constraints by combining three ideas:
+| Corpus / Stage | Source Witness | Structured Yield | Post-Training Surface | Published Open Artifacts |
+|---|---|---|---|---|
+| **Volume 1: Dakota (`Dakota1890`)** | Riggs (1890), *A Dakota-English Dictionary* (665 scan pp.) | `24,224` entries, `12,135` word families, `5,279` two-witness exact pairs, `1,497` grammar rules | `69,461` mixed SFT rows · `68,911` RL tasks · `5,884` frozen eval tasks | HF Graph, Full Rollout Traces (tokens + logprobs), `Inkling-2-Small` & `Qwen3.5-4B` adapters, Prime Env `harleycooper/riggs1890-lexgym`, 2 live Spaces |
+| **Volume 2: Cree (`Cree1865`)** | Watkins (1865), *A Dictionary of the Cree Language* (501 scan pp., `cihm_41985`) | `463` page JSONs, `19,560` deduped entries (`4,049` multi-variant) | `18,463 / 972` SFT · `38,870` anchors → **`490,280` balanced RL rows** ("Cree Contract") + `38,868` fluency tasks | HF Model Card `HarleyCooper/Cree1865`, Prime Env `harleycooper/cree1865-dictionary-qa` (`v0.2.0`), W&B `hda2wqhl`, live Space |
+| **Volume 3 (Next): Southeastern BC (`Dawson1884`)** | Tolmie & Dawson (1884), *Comparative Vocabularies of the Indian Tribes of BC* + Map | Georeferenced 1884 dialect distribution map (`DawsonMap`) + parallel regional wordlists | Sparse language-isolate (**Ktunaxa / Kootenay**) adaptation via mixed SFT + mandatory `LOOKUP:` grounding + `attested`/`licensed` gate | High-res SE BC survey plates & georeferencing toolkit ready for extraction |
 
-- VLM extraction from historical documents
-- synthetic data generation for a comparison SFT baseline
-- reinforcement learning from grammar-derived verifiers for the main training path
+---
 
-In the current repository state, the Dakota path contains:
+## What is portable vs. language-parameterized
 
-- `1,497` organized grammar rules
-- `10,576` RL training tasks
-- an importable Dakota grammar environment with a reward ledger
-- a preserved SFT baseline with `980` training and `245` validation chat examples
-- a published adapter surface for Dakota inference
+- **Portable across all volumes:** Two-witness graph builder, zero-overlap word-family splitter, anchored clue expansion ("vary the question surface, never synthesize an unattested target"), turn-prefix-aligned `LOOKUP:` trajectory replay, span-only deterministic scorers with anti-hack unit probes, Tinker SFT→GRPO launchers, and full token/logprob trace writers.
+- **Language-specific configuration:** Alphabet & glyph-canonicalization map (`orthography.py`), headword stress/syllable parser, compiled `MorphRule` affix inventory (`rules.py`), and community governance rules.
 
-## Technical Architecture
+---
 
-The maintained path now looks like this:
+## Responsible framing & Indigenous data sovereignty
 
-```text
-Riggs source pages
-  -> grammar extraction
-  -> rule organization
-  -> RL task generation
-  -> packaged Dakota verifier environment
-  -> RL training (local checks or remote Tinker / PrimeIntellect path)
-  -> published model / inference
-```
-
-Alongside that, the repo preserves a secondary educational branch:
-
-```text
-dictionary extraction
-  -> Gemini synthetic QA generation
-  -> OpenAI chat-format conversion
-  -> OpenAI fine-tune readiness baseline
-```
-
-This secondary branch is useful for comparison because it shows what the project can learn from straightforward supervision before the grammar-gym RL stage.
-
-## What Is Novel Here
-
-The novelty is not only “OCR a dictionary and fine-tune a model.” The more important contribution is the conversion of grammar into machine-checkable rewards. Dakota orthography, affix behavior, and response structure are scored by a rubric instead of being left entirely to informal judgment. That makes reinforcement learning viable in a domain usually considered too qualitative for verifiable feedback.
-
-This matters for generalization. Many endangered languages do not have modern instruction datasets, but they do have grammars, dictionaries, missionary texts, readers, ethnographies, or pedagogical materials. If those materials can be extracted reliably enough, then they can seed a verifier environment. The resulting training loop is portable in principle even when the surface rules, orthography, and cultural constraints differ language by language.
-
-## What Is Dakota-Specific vs Reusable
-
-Reusable components already present in the repo:
-
-- source-page ingestion and image conversion
-- page-level structured extraction pattern
-- rule-to-task transformation pattern
-- packaged environment architecture
-- synthetic-QA-to-chat-format baseline path
-
-Dakota-specific components that would need parameterization:
-
-- extraction prompts and schema details
-- special-character preservation rules
-- affix and morphology heuristics
-- reward-weight tuning
-- community constraints around restricted content and acceptable outputs
-
-The next generalization step should therefore be a language configuration layer rather than a rewrite. A future version should externalize orthography rules, source-page ranges, extraction prompts, reward weights, and community-governance settings into a per-language config.
-
-## Limits and Responsible Extension
-
-This repository does not solve pragmatics, ceremonial register, or the difference between 1890 Dakota and living Dakota as spoken today. Those are not bugs to hide; they are precisely why the next phase must be community-in-the-loop. The grant narrative should state this directly.
-
-Operationally, community-in-the-loop should mean:
-
-- source review before extraction at scale
-- validation of orthography and meaning after extraction
-- explicit handling of temporal drift between historical and living usage
-- protected pathways for culturally sensitive or restricted material
-- post-training review and correction before broader deployment
-
-This is also why the first BC descendant-language target should remain unnamed in the current repo-facing summary unless that community relationship is already established and consented to. The engineering can be described now; the community-specific claim should be made only when the partnership is concrete.
-
-## Step-0 Outcome
-
-After the repository audit and cleanup, Dakota1890 is in a better position to serve as a grant artifact because:
-
-- the Dakota core path is clearer
-- stale or misleading docs have been archived
-- the test harness is now useful
-- the model lineage is consistent across inference and model-card surfaces
-- the step-0 docs now explain what is active, what is preserved, and what still blocks full live reproducibility
-
-That is the right basis for a fellowship application: not an overclaimed “finished product,” but a technically serious, inspectable pipeline whose strengths, limitations, and generalization strategy are now legible.
+1. **Archival fidelity ≠ contemporary fluency.** Riggs (1890), Watkins (1865), and Tolmie & Dawson (1884) are colonial-era missionary and geological survey records. Agreement with a 19th-century source establishes a bounded, hallucination-resistant baseline ("fluent to the dictionary"), never authority over living **Dakota**, **Cree (nēhiyawēwin)**, or **Ktunaxa** speech.
+2. **Consent-respecting bootstrap.** Starting from public-domain historical scans avoids harvesting living speakers' recordings or community portals without permission while making every model prediction traceable to a printed page image.
+3. **Speaker-owned second stage (OCAP® / CARE).** The archival LoRA checkpoint is built to be handed over alongside a structured correction protocol — `(prompt, flawed archival output, fluent speaker narrative correction)` — so partner communities hold both the correction dataset and the resulting modern adapter weights.

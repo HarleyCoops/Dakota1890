@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trillium Labs Presentation · Archival Dictionaries to Verifiable Post-Training</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,560;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #fbfbf9;
+  --ink: #16191c;
+  --muted: #5d656b;
+  --rule: #dcdfdc;
+  --panel: #f1f3f0;
+  --accent: #0b5a6b;
+  --accent-soft: #d9e9ec;
+  --warn: #9a4a12;
+  --warn-soft: #f4e2d5;
+  --display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #14181b;
+  color: var(--ink);
+  font-family: var(--body);
+}
+.deck-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 20px 64px;
+}
+.slide {
+  display: none;
+  width: min(1220px, 96vw);
+  min-height: min(686px, 84vh);
+  background: var(--paper);
+  border-radius: 10px;
+  padding: 42px 52px 38px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.42);
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+.slide.active { display: flex; }
+
+.slide-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+}
+.kicker {
+  font: 600 12px/1 var(--mono);
+  color: var(--accent);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.slide-idx {
+  font: 500 12px/1 var(--mono);
+  color: var(--muted);
+}
+
+h1 {
+  font: 400 clamp(34px, 4vw, 50px)/1.08 var(--display);
+  margin: 8px 0 16px;
+  letter-spacing: -0.015em;
+}
+h2 {
+  font: 560 clamp(24px, 2.7vw, 34px)/1.16 var(--display);
+  margin: 0 0 12px;
+  letter-spacing: -0.01em;
+}
+p { margin: 0 0 12px; font-size: 16.5px; line-height: 1.52; }
+code {
+  font: 500 0.88em var(--mono);
+  background: var(--panel);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+@media (max-width: 900px) {
+  .slide { padding: 24px; min-height: auto; }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  padding: 16px 18px;
+}
+.card.teal { border-top: 3px solid var(--accent); }
+.card.warn { border-top: 3px solid var(--warn); background: var(--warn-soft); }
+.card h3 {
+  font: 600 15.5px/1.3 var(--body);
+  margin: 0 0 8px;
+  color: var(--ink);
+}
+.card ul { margin: 0; padding-left: 18px; font-size: 14.5px; line-height: 1.48; }
+.card li { margin-bottom: 5px; }
+.big-num {
+  font: 560 32px/1.05 var(--display);
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.big-num.warn { color: var(--warn); }
+
+.fig-frame {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  padding: 10px;
+  text-align: center;
+}
+.fig-frame img {
+  max-width: 100%;
+  max-height: 410px;
+  width: auto;
+  height: auto;
+  border-radius: 4px;
+}
+.fig-cap {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+th, td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--rule);
+}
+thead th {
+  font: 600 11.5px/1.2 var(--mono);
+  color: var(--muted);
+  border-bottom: 1.5px solid var(--ink);
+}
+td.hi { font-weight: 600; color: var(--accent); }
+td.lo { font-weight: 600; color: var(--warn); }
+
+.slide-foot {
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+  margin-top: 16px;
+  display: flex;
+  justify-content: space-between;
+  font: 400 12px/1.3 var(--mono);
+  color: var(--muted);
+}
+.slide-foot a { color: var(--accent); text-decoration: none; }
+
+.controls {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(22, 25, 28, 0.92);
+  border: 1px solid #343b40;
+  border-radius: 999px;
+  padding: 7px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #e9ebe8;
+  font: 500 12.5px/1 var(--mono);
+  z-index: 50;
+}
+.controls button, .controls a {
+  background: transparent;
+  border: 1px solid #495258;
+  color: #e9ebe8;
+  font: 500 12px/1 var(--mono);
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.controls button:hover, .controls a:hover { border-color: #6cc3d3; color: #6cc3d3; }
+
+@media print {
+  body { background: #ffffff; }
+  .deck-shell { display: block; padding: 0; }
+  .controls { display: none !important; }
+  .slide {
+    display: flex !important;
+    width: 100%;
+    min-height: 92vh;
+    box-shadow: none;
+    border: 1px solid #dcdfdc;
+    page-break-after: always;
+    margin-bottom: 12px;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="deck-shell">
+
+  <!-- Slide 1 -->
+  <section class="slide active">
+    <div>
+      <div class="slide-top">
+        <span class="kicker">Open Post-Training Research · Prepared for Trillium Labs</span>
+        <span class="slide-idx">01 / 10</span>
+      </div>
+      <div style="padding: 18px 0 10px;">
+        <div class="kicker" style="color:var(--warn); margin-bottom:10px;">Dictionary &rarr; Extraction &rarr; Dataset &rarr; SFT &rarr; RL + Executable Verifier</div>
+        <h1>Archival Dictionaries as Verifiable Post-Training Environments</h1>
+        <p style="font-size:19px; max-width:880px; color:var(--muted);">
+          How turning 19th-century <strong>Dakota</strong> and <strong>Cree</strong> dictionaries into deterministic RLVR gyms exposed cold-RL Goodharting and tool-use forgetting — and how the resulting SFT&rarr;RL recipe extends next to the 1884 <strong>Dawson</strong> vocabularies of <strong>Southeastern British Columbia (Ktunaxa)</strong>.
+        </p>
+      </div>
+      <div class="grid-3" style="margin-top:22px;">
+        <div class="card teal">
+          <div class="big-num">3% &rarr; 83.5%</div>
+          <h3>Mixed-Turn SFT Recall ($33.70)</h3>
+          <p style="font-size:13.5px; margin:0; color:var(--muted);">3 passes on <code>Inkling-2-Small</code> via Tinker; preserves <strong>100%</strong> 1-hop &amp; 2-hop dictionary tool use.</p>
+        </div>
+        <div class="card warn">
+          <div class="big-num warn">0.31 vs 0.00</div>
+          <h3>Cold-RL Scalar Mirage Caught</h3>
+          <p style="font-size:13.5px; margin:0; color:var(--ink);">Replicated in Dakota &amp; Cree on <code>Qwen3-30B</code>: scalar climbs via length/char F1 while exact match stays ~0.</p>
+        </div>
+        <div class="card teal">
+          <div class="big-num">3 Volumes</div>
+          <h3>Dakota · Cree · Dawson SE BC</h3>
+          <p style="font-size:13.5px; margin:0; color:var(--muted);">Open code, PEFT weights, <code>verifiers</code> wheels, and full token + logprob rollout traces.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span>Christian H. Cooper (HarleyCoops / HarleyCooper)</span>
+      <span>Use &larr; / &rarr; keys or Print to PDF</span>
+    </div>
+  </section>
+
+  <!-- Slide 2 -->
+  <section class="slide">
+    <div>
+      <div class="slide-top">
+        <span class="kicker">Why This Testbed Matters for Frontier Post-Training</span>
+        <span class="slide-idx">02 / 10</span>
+      </div>
+      <h2>Why Historical Indigenous Dictionaries Are an Unusually Clean RLVR Lab</h2>
+      <p>Outside math and code, most post-training benchmarks suffer from pretraining contamination or noisy LLM judges. Historical dictionaries give us four rare properties at once:</p>
+      <div class="grid-2" style="margin-top:16px;">
+        <div class="card teal">
+          <h3>1. Near-Zero Pretraining Contamination</h3>
+          <ul>
+            <li>Base frontier/open models (<code>Qwen3-30B</code>, <code>Qwen3.6-35B</code>, <code>Inkling-2-Small</code>) score <strong>0.00–0.05</strong> on memory recall of Riggs (1890) and Watkins (1865).</li>
+            <li>Cleanly separates <strong>memorization of facts</strong> (<code>eval_recall</code>) from <strong>rule generalization</strong> on unseen word families (<code>eval_heldout_rule</code>).</li>
+          </ul>
+        </div>
+        <div class="card teal">
+          <h3>2. 100% Deterministic Code Verifiability</h3>
+          <ul>
+            <li>Distinctive Unicode orthography (<code>ŋ ć š ḣ</code>, pitch accents, Cree macrons), printed syllable boundaries (<code>a-hi'-yo-ka-siŋ</code>), and closed POS sets.</li>
+            <li><strong>Two-witness cross-check:</strong> Part I (<code>Dak&rarr;Eng</code>) checks Part II (<code>Eng&rarr;Dak</code>), isolating 5,279 exact dual-attested forms without an LLM judge.</li>
+          </ul>
+        </div>
+        <div class="card teal">
+          <h3>3. Opposing SFT vs. RL Pressures in One Env</h3>
+          <ul>
+            <li>Combines single-turn lexical recall, morphological generalization, and multi-turn environment actions (<code>LOOKUP: aska &rarr; LOOKUP: ska &rarr; ANSWER:</code>).</li>
+            <li>Immediately reveals when SFT overwrites tool habits or when RL hacks formatting channels.</li>
+          </ul>
+        </div>
+        <div class="card warn">
+          <h3>4. Real Scientific &amp; Community Stakes</h3>
+          <ul>
+            <li>Using public-domain 1865–1890 scans avoids scraping contemporary Indigenous speech without consent.</li>
+            <li>An honest, non-reward-hacked checkpoint becomes a starting baseline that speakers can correct and own (OCAP® / CARE).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span>Zero LLM-as-judge in training · Every rollout auditable against a scan page</span>
+      <span>github.com/HarleyCoops/Dakota1890</span>
+    </div>
+  </section>
+
+  <!-- Slide 3 -->
+  <section class="slide">
+    <div>
+      <div class="slide-top">
+        <span class="kicker">End-to-End Architecture</span>
+        <span class="slide-idx">03 / 10</span>
+      </div>
+      <h2>The 5-Stage Compiler: Dictionary &rarr; Extraction &rarr; Dataset &rarr; SFT &rarr; RL</h2>
+      <div class="fig-frame">
+        <img src="../assets/trillium/pipeline_dictionary_to_rl.png" alt="Five-stage post-training compiler diagram">
+        <div class="fig-cap">All stages build deterministically from page JSONs (`lexgym/build_graph.py`, `tasks.py`, `build_mixed_sft.py`, `train_sft.py`, `train_rl.py`, `rules.py`).</div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span>Packaged on Prime Intellect Hub: harleycooper/riggs1890-lexgym &amp; harleycooper/cree1865-dictionary-qa</span>
+      <span>Thinking Machines Tinker + W&amp;B</span>
+    </div>
+  </section>
+
+  <!-- Slide 4 -->
+  <section class="slide">
+    <div>
+      <div class="slide-top">
+        <span class="kicker">Failure Mode 1 · Exploration Starvation &amp; Goodhart's Law</span>
+        <span class="slide-idx">04 / 10</span>
+      </div>
+      <h2>Cold Policy-Gradient RL Climbs on Scalar Reward While Exact Match Stays ~0</h2>
+      <p>Across independent GRPO runs on <code>Qwen3-30B-A3B</code> in both <strong>Dakota</strong> and <strong>Cree</strong>, decomposed reward ledgers caught the exact same failure:</p>
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="fig-frame">
+          <img src="../assets/trillium/cree_full_run_dashboard.png" alt="Cree1865 800-step W&B reward ledger dashboard">
+          <div class="fig-cap">Cree1865 run <code>hda2wqhl</code> (800 GRPO steps, 102.4k rollouts): composite hits ~0.31 while exact &amp; containment stay flat at 0.</div>
+        </div>
+        <div class="card">
+          <h3>Why Cold GRPO Stalls on Unseen Lexicon</h3>
+          <table>
+            <thead>
+              <tr><th>Run (<code>Qwen3-30B-A3B</code>)</th><th>Composite</th><th>Length / Char F1</th><th>Exact Match</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Dakota</strong> (199 steps, clean)</td><td>0.11 &rarr; 0.32</td><td>0.92 / 0.62</td><td class="lo">0.00 &rarr; 0.03</td></tr>
+              <tr><td><strong>Cree</strong> (800 steps, <code>hda2wqhl</code>)</td><td>0.15 &rarr; 0.31</td><td>0.95 / 0.42</td><td class="lo">0.00 &rarr; 0.00</td></tr>
+            </tbody>
+          </table>
+          <ul style="margin-top:14px;">
+            <li><strong>Zero support = zero lexical gradient:</strong> Policy gradients can only reweight tokens sampled in the rollout group <code>G</code>. Base models never guess <em>wamdaka</em> or <em>wāpi-nāo</em> cold.</li>
+            <li><strong>Partial-credit mirage:</strong> Even with 95% mixed groups on Dakota <code>en_to_dak</code>, variance came from <code>char_dice</code> surface overlap — steering toward plausible gibberish.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span>Takeaway: Decomposed reward ledgers are mandatory; scalar curves hide exploration starvation.</span>
+      <span>W&amp;B: hda2wqhl &amp; dakota-rl-grammar</span>
+    </div>
+  </section>
+
+  <!-- Slide 5 -->
+  <section class="slide">
+    <div>
+      <div class="slide-top">
+        <span class="kicker">Failure Mode 2 &amp; The Staged Cure</span>
+        <span class="slide-idx">05 / 10</span>
+      </div>
+      <h2>Word-Only SFT Wipes Out Tool Use; Mixed SFT + Post-SFT GRPO Fixes Both</h2>
+      <div class="fig-frame">
+        <img src="../assets/trillium/sft_to_rl_ablation_matrix.png" alt="Ablation matrix comparing four post-training regimes and cold-RL Goodharting">
+      </div>
+      <div class="grid-3" style="margin-top:12px;">
+        <div class="card">
+          <h3>Word-Only SFT Trap</h3>
+          <p style="font-size:13.5px; margin:0;">3 passes on 56,120 word rows lifted <code>Qwen3.6-35B</code> recall to <code>0.53</code>, <strong>but dropped 1-hop tool lookup from <code>0.79</code> to <code>0.03</code></strong>.</p>
+        </div>
+        <div class="card teal">
+          <h3>RL Restores Policy ($1.12)</h3>
+          <p style="font-size:13.5px; margin:0;">30 GRPO steps from the 4B SFT checkpoint recovered 1-hop lookup (<strong><code>0.00 &rarr; 0.85</code></strong>) and lifted POS (<strong><code>0.38 &rarr; 0.73</code></strong>).</p>
+        </div>
+        <div class="card teal">
+          <h3>Turn-Split Mixed SFT ($33.70)</h3>
+          <p style="font-size:13.5px; margin:0;">Adding 13,341 replayed <code>LOOKUP:</code> turns (1 row/turn) hit <strong><code>83.5%</code> recall</strong> while keeping lookup at <strong><code>100%</code></strong>.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span>SFT supplies lexical token mass; multi-turn trajectories &amp; RL govern when to look up vs. answer.</span>
+      <span>cookbook/build_mixed_sft.py</span>
+    </div>
+  </section>
+
+  <!-- Slide 6 -->
+  <section class="slide">
+    <div>
+      <div class="slide-top">
+        <span class="kicker">Deep Dive · Stage 1 Mixed-Trajectory SFT</span>
+        <span class="slide-idx">06 / 10</span>
+      </div>
+      <h2>Inkling 2 Small on Tinker: Rules Saturate in Pass 1, Recall Scales Through Pass 3</h2>
+      <div class="fig-frame">
+        <img src="../../cookbook/assets/run_dashboard.png" alt="Inkling 2 Small 4-panel run dashboard">
+      </div>
+      <p style="font-size:14.5px; margin-top:10px; color:var(--muted);">
+        <strong>1,500 frozen tasks (temp 0), LoRA r=32, 1,620 steps ($11.23/pass):</strong> Held-out word-family rules jump <code>0.443 &rarr; 0.814</code> in Pass 1 and stay flat (<code>0.816</code>), while memory recall climbs <code>0.030 &rarr; 0.295 &rarr; 0.637 &rarr; 0.835</code> and median output compresses <strong>55&times;</strong> (<code>730 &rarr; 11</code> tokens).
+      </p>
+    </div>
+    <div class="slide-foot">
+      <span>Adapter: HarleyCooper/Inkling-2-Small-Riggs1890-lexgym</span>
+      <span>Traces: HarleyCooper/riggs1890-lexgym-traces</span>
+    </div>
+  </section>
+
+  <!-- Slide 7 -->
+  <section class="slide">
+    <div>
+      <div class="slide-top">
+        <span class="kicker">Anti-Goodharting &amp; Executable Grammar</span>
+        <span class="slide-idx">07 / 10</span>
+      </div>
+      <h2>Anatomy of an Entry: 8 Anti-Hack Probes &amp; Executable Morphology Triage</h2>
+      <div class="fig-frame">
+        <img src="../assets/trillium/entry_lifecycle_trace.png" alt="Single entry trace across scan, graph, SFT turns, GRPO ledger, and morphology checker">
+      </div>
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="card teal">
+          <h3>Hard Scorer Guardrails (<code>tests/test_lexgym.py</code>)</h3>
+          <ul>
+            <li><strong>Span-only scoring:</strong> Gold inside <code>&lt;think&gt;</code> or unclosed CoT scores <code>0.0</code>.</li>
+            <li><strong>Length guard:</strong> Answers &gt;3&times; gold decay by <code>3 / ratio</code>; blocks synonym stuffing.</li>
+            <li><strong>Letter gate:</strong> Any character mutation on <code>syllabify</code> forces <code>0.0</code>.</li>
+          </ul>
+        </div>
+        <div class="card warn">
+          <h3>CPU Morphology Probe (<code>insertion_probe.py</code>)</h3>
+          <ul>
+            <li><strong>17 learned edits</strong> (<code>wa</code>, <code>y&rarr;md</code>, <code>ma</code>, <code>uŋ</code>...) explain <strong>73.6%</strong> of unseen-family inflections (<code>81.0%</code> diacritic-free).</li>
+            <li>Licenses median <strong>93 forms/stem</strong> &rarr; enforces strict <code>attested</code> vs <code>licensed</code> vs <code>rejected</code> triage and caught <strong>98</strong> <code>é&rarr;ć</code> OCR bugs in gold.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span>Spec: docs/verifier_loop_spec.md · Live Space: riggs1890-rule-checker</span>
+      <span>lexgym/scoring.py · lexgym/rules.py</span>
+    </div>
+  </section>
+
+  <!-- Slide 8 -->
+  <section class="slide">
+    <div>
+      <div class="slide-top">
+        <span class="kicker">Featured Companion Build · Volume 2</span>
+        <span class="slide-idx">08 / 10</span>
+      </div>
+      <h2>Porting the Compiler to Cree: Watkins (1865) &amp; The "Cree Contract"</h2>
+      <p>Retargeting the pipeline to Rev. E. A. Watkins' 1865 <em>Dictionary of the Cree Language</em> (<code>cihm_41985</code>, 501 scan pp.) tested cross-family portability (Siouan &rarr; Algonquian) and introduced two core dataset patterns:</p>
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="card teal">
+          <h3>1. Full Two-Direction Extraction &amp; Multi-Reference Key</h3>
+          <ul>
+            <li><strong>463 pages extracted</strong> &rarr; <strong>19,560</strong> deduplicated entries across Part I (<code>Eng&rarr;Cree</code>, p. 29) and Part II (<code>Cree&rarr;Eng</code>, p. 212).</li>
+            <li><strong>4,049 multi-variant entries:</strong> <code>cree_answer_key.py</code> unites all attested forward/reverse variants into an accepted set rather than punishing valid synonyms.</li>
+            <li><strong>v0.2.0 correctness gate:</strong> Caps surface shaping (<code>char_f1</code> + <code>orthography</code> + <code>length</code> &le; <code>0.25</code>) strictly below true lexical match (<code>0.75</code>).</li>
+          </ul>
+        </div>
+        <div class="card teal">
+          <h3>2. The Cree Contract: 490,280 Anchored RL Rows</h3>
+          <ul>
+            <li>Dictionary lookups alone have narrow prompt diversity (<code>38,870</code> base tasks).</li>
+            <li><strong>Contract:</strong> Synthetic expansion generates 6 prompt surface variants per entry (<code>272,090</code> raw &rarr; <strong><code>490,280</code> balanced RL rows</strong> + <code>2,048</code> eval probes) while <strong>never synthesizing unattested Cree target forms</strong>.</li>
+            <li>Added <strong>38,868</strong> dictionary-grounded phrase composition &amp; repair tasks for bounded "fluency to the dictionary."</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span>HF: HarleyCooper/Cree1865 · Prime Hub: harleycooper/cree1865-dictionary-qa</span>
+      <span>docs/cree1865_source_dossier/</span>
+    </div>
+  </section>
+
+  <!-- Slide 9 -->
+  <section class="slide">
+    <div>
+      <div class="slide-top">
+        <span class="kicker">Next Extension · Volume 3 Horizon</span>
+        <span class="slide-idx">09 / 10</span>
+      </div>
+      <h2>Extending Next to Southeastern British Columbia: Tolmie &amp; Dawson (1884)</h2>
+      <div class="grid-2" style="margin-top:8px; align-items:center;">
+        <div class="fig-frame">
+          <img src="../assets/trillium/dawson_1884_se_bc_kootenay.jpg" alt="1884 Tolmie and Dawson map cropped to Southeastern British Columbia showing Kootenaha / Upper and Lower Kootanie">
+          <div class="fig-cap">Tolmie &amp; Dawson (1884) map crop: Southeastern BC (<em>Kootenaha / Upper, Lower &amp; Tobacco Plains Kootanie</em>).</div>
+        </div>
+        <div class="card warn">
+          <h3>Why Dawson (1884) &amp; Ktunaxa Are the Ultimate Stress Test</h3>
+          <ul>
+            <li><strong>Language isolate + sparse comparative lists:</strong> Ktunaxa (Kootenay) has zero close relatives in pretraining corpora, and 1884 survey tables hold hundreds rather than 20,000 entries.</li>
+            <li><strong>Why our staged recipe is required:</strong> Cold RL is guaranteed to stall; <strong>mixed-turn SFT + mandatory <code>LOOKUP:</code> grounding</strong> prevents hallucination on ultra-sparse wordlists.</li>
+            <li><strong>Georeferenced provenance:</strong> Links parallel dialect columns directly to mapped regional boundaries (<code>DawsonMap</code>) so dialects are never blurred.</li>
+            <li><strong>Governance-first handoff:</strong> Treats 1884 survey data strictly as an inspectable archival bootstrap awaiting speaker-owned OCAP®/CARE correction triplets.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span>Dakota (665 pp.) &rarr; Cree (501 pp.) &rarr; Dawson SE BC (sparse comparative isolate tables)</span>
+      <span>Three-volume generalization arc</span>
+    </div>
+  </section>
+
+  <!-- Slide 10 -->
+  <section class="slide">
+    <div>
+      <div class="slide-top">
+        <span class="kicker">Next Post-Training Agenda &amp; Open Artifacts</span>
+        <span class="slide-idx">10 / 10</span>
+      </div>
+      <h2>Wave 1 GRPO Arms Live on <code>main</code> &amp; Open Artifacts</h2>
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="card teal">
+          <h3>Wave 1 Arms (<code>--rl-arm</code>) &amp; Hybrid SFT–RL Next Steps</h3>
+          <ul>
+            <li><strong><code>baseline</code> (A0, 2,154 steps) &amp; <code>a1</code> (gated):</strong> Full 68,911-task chunked pass (<code>launch_full_rl_pass.py</code>); <code>a1</code> drops <code>char_dice</code> from gradient while keeping it in the ledger.</li>
+            <li><strong><code>a2</code> (<code>&sigma;_min=0.25</code>) &amp; <code>c1</code> (<code>0.05</code> KL anchor):</strong> Group-std scaling (<code>lexgym/advantages.py</code>) and SFT-checkpoint KL anchor to hold <code>syllabify &ge; 0.83</code>.</li>
+            <li><strong>Wave 2:</strong> Online dead-group SFT replay on the <em>same Tinker client</em> + 4-arm verifier pricing (<code>licensed</code> Arm C vs. unverified Arm D), then port to <code>Inkling-2-Small</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Everything Open &amp; Runnable Today</h3>
+          <table>
+            <tbody>
+              <tr><td><strong>End-to-end Colab (T4)</strong></td><td><code>cookbook/dakota1890_chain_walkthrough.ipynb</code></td></tr>
+              <tr><td><strong>Core repo &amp; compiler</strong></td><td><code>HarleyCoops/Dakota1890</code> (<code>lexgym/</code>)</td></tr>
+              <tr><td><strong>Companion Cree repo</strong></td><td><code>HarleyCoops/Cree1865</code></td></tr>
+              <tr><td><strong>Prime <code>verifiers</code> wheels</strong></td><td><code>riggs1890-lexgym</code> · <code>cree1865-dictionary-qa</code></td></tr>
+              <tr><td><strong>Adapters on HF</strong></td><td><code>Inkling-2-Small-Riggs1890-lexgym</code> · <code>Qwen3.5-4B-pilot</code></td></tr>
+              <tr><td><strong>Full logprob traces</strong></td><td><code>HarleyCooper/riggs1890-lexgym-traces</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span><a href="../showcase/index.html">&larr; Back to Interactive Research Showcase</a></span>
+      <span>Prepared for Trillium Labs · Apache-2.0</span>
+    </div>
+  </section>
+
+</div>
+
+<div class="controls">
+  <a href="../showcase/index.html">Showcase</a>
+  <button id="prevBtn" type="button">&larr; Prev</button>
+  <span id="counter">1 / 10</span>
+  <button id="nextBtn" type="button">Next &rarr;</button>
+  <button id="printBtn" type="button">PDF / Print</button>
+</div>
+
+<script>
+const slides = Array.from(document.querySelectorAll(".slide"));
+let idx = 0;
+
+function show(n) {
+  idx = (n + slides.length) % slides.length;
+  slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+  document.getElementById("counter").textContent = `${idx + 1} / ${slides.length}`;
+  history.replaceState(null, "", `#slide-${idx + 1}`);
+}
+
+document.getElementById("prevBtn").addEventListener("click", () => show(idx - 1));
+document.getElementById("nextBtn").addEventListener("click", () => show(idx + 1));
+document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+    e.preventDefault();
+    show(idx + 1);
+  } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+    e.preventDefault();
+    show(idx - 1);
+  } else if (e.key === "Home") {
+    show(0);
+  } else if (e.key === "End") {
+    show(slides.length - 1);
+  }
+});
+
+const m = location.hash.match(/^#slide-(\d+)$/);
+if (m) show(Number(m[1]) - 1);
+</script>
+</body>
+</html>
