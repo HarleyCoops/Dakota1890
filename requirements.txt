@@ -3,7 +3,7 @@
 # runtime with the readiness checks before paid extraction or RL runs.
 
 # Anthropic API for Claude Sonnet 4.6+ (primary VLM)
-anthropic>=2.12.0
+anthropic>=2.14.0
 
 # Google Gemini API for Q&A generation. Do not use the deprecated
 # google-generativeai package; it pulls protobuf constraints that conflict with
@@ -23,13 +23,13 @@ matplotlib>=3.11.2
 Pillow>=13.0.0
 
 # Dataset publishing and model hub integration
-huggingface-hub>=2.4.0
+huggingface-hub>=2.5.0
 
 # Environment variable management
 python-dotenv>=1.2.4
 
 # OpenAI SFT baseline launcher
-openai>=3.57.0
+openai>=3.60.0
 tiktoken>=0.14.0
 
 # Progress bars and utilities
