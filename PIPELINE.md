@@ -2,7 +2,7 @@
 
 This document specifies the active architecture in `lexgym/` and `cookbook/`, how it generalizes across **Dakota (Riggs 1890)**, **Cree (Watkins 1865)**, and the planned **Southeastern British Columbia / Ktunaxa (Tolmie & Dawson 1884)** extension, and how it relates to the archived grammar-only path.
 
-![Pipeline overview](docs/assets/trillium/pipeline_dictionary_to_rl.png)
+![Pipeline overview](docs/assets/overview/pipeline_dictionary_to_rl.png)
 
 ## Canonical 5-stage architecture
 

@@ -8,7 +8,7 @@
 ![Post-Training](https://img.shields.io/badge/Post--Training-SFT%20%E2%86%92%20GRPO%20%2B%20Verifier-0b5a6b.svg)
 ![Corpora](https://img.shields.io/badge/Volumes-Dakota%201890%20%C2%B7%20Cree%201865%20%C2%B7%20Dawson%201884-9a4a12.svg)
 
-![From archival dictionary to verifier-backed post-training](docs/assets/trillium/pipeline_dictionary_to_rl.png)
+![From archival dictionary to verifier-backed post-training](docs/assets/overview/pipeline_dictionary_to_rl.png)
 
 ## Why this project exists
 
@@ -21,7 +21,7 @@ Frontier open post-training relies heavily on **Reinforcement Learning with Veri
 | Surface | Live link / repository path |
 |---|---|
 | **End-to-end Colab walkthrough** | [Open `dakota1890_chain_walkthrough.ipynb` in Colab](https://colab.research.google.com/github/HarleyCoops/Dakota1890/blob/main/cookbook/dakota1890_chain_walkthrough.ipynb) · [`cookbook/dakota1890_chain_walkthrough.ipynb`](cookbook/dakota1890_chain_walkthrough.ipynb) (free CPU verifiers + anti-hack probes, optional <$0.05 Tinker RL step, live T4 adapter eval) |
-| **Interactive showcase & deck** | [`docs/showcase/index.html`](docs/showcase/index.html) · [`docs/presentation/index.html`](docs/presentation/index.html) · [`docs/TRILLIUM_POST_TRAINING_BRIEF.md`](docs/TRILLIUM_POST_TRAINING_BRIEF.md) |
+| **Interactive showcase & deck** | [`docs/showcase/index.html`](docs/showcase/index.html) · [`docs/presentation/index.html`](docs/presentation/index.html) |
 | **Live demos (Hugging Face Spaces)** | [Dakota Lexicon Gym (`riggs1890-lexgym`)](https://huggingface.co/spaces/HarleyCooper/riggs1890-lexgym) · [Dakota Rule Checker](https://huggingface.co/spaces/HarleyCooper/riggs1890-rule-checker) · [Cree1865 Tinker Inference](https://huggingface.co/spaces/HarleyCooper/Cree1865-Tinker-Inference) |
 | **Cookbook** | [harleycoops.github.io/Dakota1890/cookbook](https://harleycoops.github.io/Dakota1890/cookbook/) and [`cookbook/`](cookbook/) |
 | **Prime Intellect `verifiers` Hub** | [`harleycooper/riggs1890-lexgym`](https://app.primeintellect.ai/dashboard/environments/harleycooper/riggs1890-lexgym) (`environments/riggs1890_lexgym/`) · `harleycooper/cree1865-dictionary-qa` |
@@ -37,7 +37,7 @@ Frontier open post-training relies heavily on **Reinforcement Learning with Veri
 
 The repository is structured around a portable post-training hypothesis: **if a language has one structured archival witness, we can compile it into an auditable model that is faithful to that source ("fluent to the dictionary"), expose its exact error channels, and hand open adapter weights to contemporary speakers for governance and correction.**
 
-![Three historical volumes, one portable post-training architecture](docs/assets/trillium/three_volumes_triptych.png)
+![Three historical volumes, one portable post-training architecture](docs/assets/overview/three_volumes_triptych.png)
 
 | Dimension | Volume 1: Dakota (`Dakota1890`) | Volume 2: Cree (`Cree1865`) | Volume 3 (Next): Southeastern BC (`Dawson1884`) |
 |---|---|---|---|
@@ -55,11 +55,11 @@ The repository is structured around a portable post-training hypothesis: **if a 
 - **The Cree Contract (anchored synthetic expansion).** A dictionary provides high-precision lexical anchors (`19,560` entries → `38,870` bidirectional tasks) but narrow conversational phrasing. The Cree expansion pipeline generates `6` prompt surface variants per anchor (`272,090` raw → **`490,280` direction-balanced training rows** with `2,048` held-out probes) under one invariant: *the generator may vary the question surface, never the target Cree form*.
 - **Multi-reference correctness gating (`v0.2.0`).** Natural dictionaries map one English gloss to multiple valid Cree headwords and dialectical spellings (`4,049` multi-variant entries). Rather than penalizing valid synonyms, `cree_answer_key.py` groups forward and reverse attestations into an accepted reference set while capping surface-similarity shaping (`char_f1` + `orthography_recall` + `concise_length` ≤ `0.25`) below any true lexical match (`0.75`).
 
-![Cree1865 reward ledger on Qwen3-30B-A3B across 800 steps](docs/assets/trillium/cree_full_run_dashboard.png)
+![Cree1865 reward ledger on Qwen3-30B-A3B across 800 steps](docs/assets/overview/cree_full_run_dashboard.png)
 
 ### Extending next to Southeastern British Columbia: the 1884 Dawson vocabularies & map
 
-![Tolmie and Dawson 1884 linguistic map cropped to Southeastern British Columbia and Ktunaxa territory](docs/assets/trillium/dawson_1884_se_bc_kootenay.jpg)
+![Tolmie and Dawson 1884 linguistic map cropped to Southeastern British Columbia and Ktunaxa territory](docs/assets/overview/dawson_1884_se_bc_kootenay.jpg)
 
 Our next target extends the pipeline from dense 500–600 page missionary dictionaries to **W. F. Tolmie and George M. Dawson's *Comparative Vocabularies of the Indian Tribes of British Columbia, with a Map Illustrating Distribution* (Geological and Natural History Survey of Canada, 1884)**, focusing on the Indigenous peoples of **Southeastern British Columbia** — centered on **Ktunaxa (Kootenay)**, a language isolate (`Kootenaha` on Dawson's map: Upper Kootanie, Lower Kootanie, and Tobacco Plains Kootanie), alongside neighboring Interior communities.
 
@@ -75,7 +75,7 @@ Why Dawson (1884) is the decisive systems test for this post-training recipe:
 
 Everything in `lexgym/` builds reproducibly from page-level VLM extractions with zero manual editing of task rows.
 
-![Anatomy of one word family across the five pipeline stages](docs/assets/trillium/entry_lifecycle_trace.png)
+![Anatomy of one word family across the five pipeline stages](docs/assets/overview/entry_lifecycle_trace.png)
 
 ### Stage 1 & 2: Archival scan to canonical lexicon graph (`lexgym/orthography.py`, `lexgym/build_graph.py`)
 
@@ -133,7 +133,7 @@ Both training stages run on **Thinking Machines Tinker** (`tinker==0.39.0`, `tin
 
 ## Empirical results & post-training diagnostics
 
-![Post-training diagnostics across Dakota 1890 and Cree 1865](docs/assets/trillium/sft_to_rl_ablation_matrix.png)
+![Post-training diagnostics across Dakota 1890 and Cree 1865](docs/assets/overview/sft_to_rl_ablation_matrix.png)
 
 ### 1. Mixed-trajectory SFT on Inkling 2 Small (`$33.70` on Tinker)
 
@@ -211,7 +211,7 @@ After verifying the 800-token Stage 2 plumbing end-to-end (`parse_ok = 1.000` ac
 | **`a2` (Scaled advantage)** | `A1` + group-std normalization `(r_i − μ) / max(σ, σ_min)` (`σ_min = 0.25`, [`lexgym/advantages.py`](lexgym/advantages.py)) | Equalizes gradient push across narrow-spread vs. unit-spread task groups |
 | **`c1` (KL anchor)** | `A1` + `kl_penalty_coef = 0.05` (`KLReferenceConfig` anchored to the Stage 1 SFT checkpoint) | Holds held-out `syllabify` ≥ `0.83` without drift while multi-turn `LOOKUP:` converges |
 
-Wave 2 conditional follow-ups ([`docs/TRILLIUM_POST_TRAINING_BRIEF.md`](docs/TRILLIUM_POST_TRAINING_BRIEF.md)) add component-wise sub-skill advantages, **online dead-group SFT routing** (sending all-zero rollout groups to a cross-entropy step on the same Tinker training client), mixed-group curriculum sampling, and the 4-arm executable verifier loop (`attested` vs. `licensed` vs. unverified synthetic control), before porting the winning 4B loop unchanged to `Inkling-2-Small`'s Pass-3 checkpoint.
+Wave 2 conditional follow-ups add component-wise sub-skill advantages, **online dead-group SFT routing** (sending all-zero rollout groups to a cross-entropy step on the same Tinker training client), mixed-group curriculum sampling, and the 4-arm executable verifier loop (`attested` vs. `licensed` vs. unverified synthetic control), before porting the winning 4B loop unchanged to `Inkling-2-Small`'s Pass-3 checkpoint.
 
 ---
 
@@ -268,7 +268,7 @@ python cookbook/launch_full_rl_pass.py --rl-arm a1 --max-steps 300
 ### 4. Regenerate all architecture and ablation figures
 
 ```bash
-python scripts/build_trillium_assets.py
+python scripts/build_overview_assets.py
 ```
 
 ---
@@ -281,7 +281,6 @@ python scripts/build_trillium_assets.py
 | [`cookbook/`](cookbook/) | End-to-end Colab notebook ([`dakota1890_chain_walkthrough.ipynb`](cookbook/dakota1890_chain_walkthrough.ipynb)), mixed-turn SFT builder (`build_mixed_sft.py`), chunked HF Jobs RL launcher (`launch_full_rl_pass.py`), charts, and live HF Space |
 | [`environments/riggs1890_lexgym/`](environments/riggs1890_lexgym/) | Self-contained `verifiers` wheel published on Prime Intellect Hub (68,911 train + 5,884 eval tasks + lookup index) |
 | [`tools/verifier_loop/`](tools/verifier_loop/) | CPU morphological insertion probe and gold-cleaning audit scripts |
-| [`docs/TRILLIUM_POST_TRAINING_BRIEF.md`](docs/TRILLIUM_POST_TRAINING_BRIEF.md) | Consolidated research overview, post-training ablations, and Dakota → Cree → Dawson (SE BC) roadmap |
 | [`docs/cree1865_source_dossier/`](docs/cree1865_source_dossier/) | Watkins (1865) Cree two-part structural proof, archival renders, and cross-volume extraction specs |
 | [`docs/showcase/`](docs/showcase/) & [`docs/presentation/`](docs/presentation/) | Interactive HTML research showcase and standalone slide deck |
 | [`docs/EARLIER_GRAMMAR_RUNS_2025_2026.md`](docs/EARLIER_GRAMMAR_RUNS_2025_2026.md) | Archive of the 2025–mid-2026 grammar-only GRPO runs (`0.6B` → `35B`) and legacy rubric audit |

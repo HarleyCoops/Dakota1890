@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trillium Labs Presentation · Archival Dictionaries to Verifiable Post-Training</title>
+<title>Archival Dictionaries to Verifiable Post-Training · Presentation</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,560;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -231,7 +231,7 @@ td.lo { font-weight: 600; color: var(--warn); }
   <section class="slide active">
     <div>
       <div class="slide-top">
-        <span class="kicker">Open Post-Training Research · Prepared for Trillium Labs</span>
+        <span class="kicker">Open Post-Training Research · Dakota, Cree &amp; Dawson BC</span>
         <span class="slide-idx">01 / 10</span>
       </div>
       <div style="padding: 18px 0 10px;">
@@ -320,7 +320,7 @@ td.lo { font-weight: 600; color: var(--warn); }
       </div>
       <h2>The 5-Stage Compiler: Dictionary &rarr; Extraction &rarr; Dataset &rarr; SFT &rarr; RL</h2>
       <div class="fig-frame">
-        <img src="../assets/trillium/pipeline_dictionary_to_rl.png" alt="Five-stage post-training compiler diagram">
+        <img src="../assets/overview/pipeline_dictionary_to_rl.png" alt="Five-stage post-training compiler diagram">
         <div class="fig-cap">All stages build deterministically from page JSONs (`lexgym/build_graph.py`, `tasks.py`, `build_mixed_sft.py`, `train_sft.py`, `train_rl.py`, `rules.py`).</div>
       </div>
     </div>
@@ -341,7 +341,7 @@ td.lo { font-weight: 600; color: var(--warn); }
       <p>Across independent GRPO runs on <code>Qwen3-30B-A3B</code> in both <strong>Dakota</strong> and <strong>Cree</strong>, decomposed reward ledgers caught the exact same failure:</p>
       <div class="grid-2" style="margin-top:12px;">
         <div class="fig-frame">
-          <img src="../assets/trillium/cree_full_run_dashboard.png" alt="Cree1865 800-step W&B reward ledger dashboard">
+          <img src="../assets/overview/cree_full_run_dashboard.png" alt="Cree1865 800-step W&B reward ledger dashboard">
           <div class="fig-cap">Cree1865 run <code>hda2wqhl</code> (800 GRPO steps, 102.4k rollouts): composite hits ~0.31 while exact &amp; containment stay flat at 0.</div>
         </div>
         <div class="card">
@@ -377,7 +377,7 @@ td.lo { font-weight: 600; color: var(--warn); }
       </div>
       <h2>Word-Only SFT Wipes Out Tool Use; Mixed SFT + Post-SFT GRPO Fixes Both</h2>
       <div class="fig-frame">
-        <img src="../assets/trillium/sft_to_rl_ablation_matrix.png" alt="Ablation matrix comparing four post-training regimes and cold-RL Goodharting">
+        <img src="../assets/overview/sft_to_rl_ablation_matrix.png" alt="Ablation matrix comparing four post-training regimes and cold-RL Goodharting">
       </div>
       <div class="grid-3" style="margin-top:12px;">
         <div class="card">
@@ -430,7 +430,7 @@ td.lo { font-weight: 600; color: var(--warn); }
       </div>
       <h2>Anatomy of an Entry: 8 Anti-Hack Probes &amp; Executable Morphology Triage</h2>
       <div class="fig-frame">
-        <img src="../assets/trillium/entry_lifecycle_trace.png" alt="Single entry trace across scan, graph, SFT turns, GRPO ledger, and morphology checker">
+        <img src="../assets/overview/entry_lifecycle_trace.png" alt="Single entry trace across scan, graph, SFT turns, GRPO ledger, and morphology checker">
       </div>
       <div class="grid-2" style="margin-top:12px;">
         <div class="card teal">
@@ -500,7 +500,7 @@ td.lo { font-weight: 600; color: var(--warn); }
       <h2>Extending Next to Southeastern British Columbia: Tolmie &amp; Dawson (1884)</h2>
       <div class="grid-2" style="margin-top:8px; align-items:center;">
         <div class="fig-frame">
-          <img src="../assets/trillium/dawson_1884_se_bc_kootenay.jpg" alt="1884 Tolmie and Dawson map cropped to Southeastern British Columbia showing Kootenaha / Upper and Lower Kootanie">
+          <img src="../assets/overview/dawson_1884_se_bc_kootenay.jpg" alt="1884 Tolmie and Dawson map cropped to Southeastern British Columbia showing Kootenaha / Upper and Lower Kootanie">
           <div class="fig-cap">Tolmie &amp; Dawson (1884) map crop: Southeastern BC (<em>Kootenaha / Upper, Lower &amp; Tobacco Plains Kootanie</em>).</div>
         </div>
         <div class="card warn">
@@ -554,7 +554,7 @@ td.lo { font-weight: 600; color: var(--warn); }
     </div>
     <div class="slide-foot">
       <span><a href="../showcase/index.html">&larr; Back to Interactive Research Showcase</a></span>
-      <span>Prepared for Trillium Labs · Apache-2.0</span>
+      <span>Open Post-Training Research · Apache-2.0</span>
     </div>
   </section>
 

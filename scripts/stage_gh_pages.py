@@ -16,12 +16,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def stage(out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
-    assets_dst = out_dir / "assets" / "trillium"
+    assets_dst = out_dir / "assets" / "overview"
     cookbook_assets_dst = out_dir / "assets" / "cookbook"
     assets_dst.mkdir(parents=True, exist_ok=True)
     cookbook_assets_dst.mkdir(parents=True, exist_ok=True)
 
-    for p in (ROOT / "docs" / "assets" / "trillium").glob("*"):
+    for p in (ROOT / "docs" / "assets" / "overview").glob("*"):
         if p.is_file():
             shutil.copy2(p, assets_dst / p.name)
 
@@ -34,10 +34,9 @@ def stage(out_dir: Path) -> None:
     showcase_html = (ROOT / "docs" / "showcase" / "index.html").read_text(encoding="utf-8")
     showcase_html = (
         showcase_html
-        .replace("../assets/trillium/", "assets/trillium/")
+        .replace("../assets/overview/", "assets/overview/")
         .replace("../../cookbook/assets/", "assets/cookbook/")
         .replace("../presentation/index.html", "presentation/")
-        .replace("../TRILLIUM_POST_TRAINING_BRIEF.md", "https://github.com/HarleyCoops/Dakota1890/blob/main/docs/TRILLIUM_POST_TRAINING_BRIEF.md")
     )
     (out_dir / "index.html").write_text(showcase_html, encoding="utf-8")
 
@@ -47,7 +46,7 @@ def stage(out_dir: Path) -> None:
     pres_html = (ROOT / "docs" / "presentation" / "index.html").read_text(encoding="utf-8")
     pres_html = (
         pres_html
-        .replace("../assets/trillium/", "../assets/trillium/")
+        .replace("../assets/overview/", "../assets/overview/")
         .replace("../../cookbook/assets/", "../assets/cookbook/")
         .replace("../showcase/index.html", "../")
     )

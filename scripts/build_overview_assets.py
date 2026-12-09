@@ -1,8 +1,8 @@
 """Generate publication-grade visual assets for the Dakota1890 / Cree1865 / Dawson1884
-Trillium Labs post-training overview, core README, docs, and presentation.
+post-training overview, core README, docs, and presentation.
 
 Run from repository root:
-    python scripts/build_trillium_assets.py
+    python scripts/build_overview_assets.py
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from matplotlib.patches import FancyBboxPatch
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "docs" / "assets" / "trillium"
+OUT = ROOT / "docs" / "assets" / "overview"
 OUT.mkdir(parents=True, exist_ok=True)
 
 # Editorial palette matching cookbook/assets/* and gh-pages/cookbook/index.html
@@ -523,4 +523,4 @@ if __name__ == "__main__":
     build_ablation_matrix()
     build_entry_lifecycle_trace()
     build_three_volumes_triptych()
-    print("Generated Trillium visual assets in:", OUT)
+    print("Generated overview visual assets in:", OUT)

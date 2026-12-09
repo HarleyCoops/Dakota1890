@@ -363,7 +363,7 @@ footer {
 
 <main id="top">
   <header>
-    <div class="kicker">Open Post-Training Research · Prepared with an Eye Toward Trillium Labs</div>
+    <div class="kicker">Open Post-Training Research · Archival Dictionaries to RLVR</div>
     <h1>From Archival Dictionary to Verifiable Post-Training</h1>
     <p class="lede">
       One reproducible compiler — <code>Dictionary &rarr; Extraction &rarr; Dataset &rarr; SFT &rarr; RL + Executable Verifier</code> — proven on 19th-century <strong>Dakota</strong> and <strong>Cree</strong> volumes, and extending next to the 1884 <strong>Tolmie &amp; Dawson</strong> vocabularies of <strong>Southeastern British Columbia (Ktunaxa)</strong>.
@@ -403,7 +403,7 @@ footer {
   </div>
 
   <figure class="wide-fig">
-    <img src="../assets/trillium/pipeline_dictionary_to_rl.png" alt="Five-stage compiler from archival dictionary scan to mixed-turn SFT, GRPO, and executable morphology verifier">
+    <img src="../assets/overview/pipeline_dictionary_to_rl.png" alt="Five-stage compiler from archival dictionary scan to mixed-turn SFT, GRPO, and executable morphology verifier">
     <figcaption>
       <strong>Figure 1 · End-to-end post-training compiler.</strong> Every stage emits auditable schemas, page-level provenance (<code>scan_page</code>, <code>entry_id</code>), and deterministic checks — with zero LLM-as-judge anywhere in training.
     </figcaption>
@@ -434,7 +434,7 @@ footer {
     </div>
 
     <figure class="wide-fig">
-      <img src="../assets/trillium/entry_lifecycle_trace.png" alt="Lifecycle of Riggs headword a-ska and root ska across all five pipeline stages">
+      <img src="../assets/overview/entry_lifecycle_trace.png" alt="Lifecycle of Riggs headword a-ska and root ska across all five pipeline stages">
       <figcaption>
         <strong>Figure 2 · Anatomy of a single word family (<span class="hw">a-ska'</span> &rarr; <span class="hw">ska'</span>).</strong> Tracking one derived verb across extraction, word-family holdout, turn-split SFT, GRPO rollout scoring, and executable morphology triage.
       </figcaption>
@@ -467,7 +467,7 @@ footer {
     </div>
 
     <figure class="wide-fig">
-      <img src="../assets/trillium/sft_to_rl_ablation_matrix.png" alt="Four post-training regimes compared beside replicated cold-RL Goodharting in Cree 1865 and Dakota 1890">
+      <img src="../assets/overview/sft_to_rl_ablation_matrix.png" alt="Four post-training regimes compared beside replicated cold-RL Goodharting in Cree 1865 and Dakota 1890">
       <figcaption>
         <strong>Figure 3 · Empirical regime comparison &amp; cold-RL channel ledger.</strong> Panel B pairs W&amp;B run <code>hda2wqhl</code> (Cree 1865, 800 steps) against Dakota's audited cold-RL baseline: without an SFT warm start, partial-credit channels create a scalar mirage.
       </figcaption>
@@ -490,7 +490,7 @@ footer {
     </div>
 
     <figure class="wide-fig">
-      <img src="../assets/trillium/three_volumes_triptych.png" alt="Triptych comparing Riggs 1890 Dakota, Watkins 1865 Cree, and Tolmie and Dawson 1884 Southeastern BC Ktunaxa map">
+      <img src="../assets/overview/three_volumes_triptych.png" alt="Triptych comparing Riggs 1890 Dakota, Watkins 1865 Cree, and Tolmie and Dawson 1884 Southeastern BC Ktunaxa map">
       <figcaption>
         <strong>Figure 5 · Three archival witnesses.</strong> Left: Riggs (1890) Dakota letterpress. Center: Watkins (1865) Cree Part I (<code>English &rarr; Cree</code>). Right: Tolmie &amp; Dawson (1884) Geological Survey map cropped to Southeastern British Columbia (<em>Kootenaha / Upper &amp; Lower Kootanie</em>).
       </figcaption>
@@ -580,7 +580,6 @@ footer {
     <div>Christian H. Cooper · Apache-2.0 Code · Public-Domain Historical Sources</div>
     <div>
       <a href="../presentation/index.html">Slide Deck</a> ·
-      <a href="../TRILLIUM_POST_TRAINING_BRIEF.md">Trillium Technical Brief</a> ·
       <a href="https://github.com/HarleyCoops/Dakota1890">GitHub</a> ·
       <a href="https://huggingface.co/HarleyCooper">Hugging Face</a>
     </div>
