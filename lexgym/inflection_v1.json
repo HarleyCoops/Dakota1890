@@ -1,0 +1,46 @@
+{
+  "revision": "95e6991236b03d58dd78169c8ad15b1698ad1edb",
+  "graph_sha256": "93f0d92f83cfe3809fc9b739cd9c8d7659eb2e6d73e1189b4fa7ac788443f3cd",
+  "test_families": 400,
+  "protected_forms": 1237,
+  "counts": {
+    "rl_train": {
+      "en_to_dak": 3201,
+      "gloss": 12813,
+      "inflect": 4347,
+      "lookup_gloss": 12771,
+      "lookup_root_gloss": 2168,
+      "pos": 13220,
+      "root": 2753,
+      "syllabify": 13235
+    },
+    "sft_train": {
+      "en_to_dak": 6387,
+      "gloss": 12816,
+      "inflect": 4347,
+      "pos": 13220,
+      "root": 2753,
+      "syllabify": 13235
+    },
+    "eval_heldout_rule": {
+      "inflect": 482,
+      "lookup_gloss": 1401,
+      "lookup_root_gloss": 225,
+      "pos": 1443,
+      "root": 287,
+      "syllabify": 1446
+    },
+    "eval_recall": {
+      "en_to_dak": 300,
+      "gloss": 300
+    }
+  },
+  "sha256": {
+    "development/eval_heldout_rule.jsonl": "dee5fa4ffffde17b7f0b48d70eb99512681f16cf15d1126706fba68b44c2a02d",
+    "development/eval_recall.jsonl": "0c912e2da99b4ef6fe22f915ac4f960f3e24b6076e80f37f3228a6918de04279",
+    "development/lookup_index.json": "5f9ba084f873b94e9f86a1b863adf687375d0bde04e78fa7802c8cab59cab18e",
+    "development/rl_train.jsonl": "2d718da50b176abdf9f59dbe4181dc5c495297275c3b2029ff2307e41f9cdcd4",
+    "development/sft_train.jsonl": "7baa5d2e231866797b1232998e6d6d5d30b1d3aced858e69940ee4b9879bd8a9",
+    "test_inflection_v1.jsonl": "094c294c202c6fdaeef1e9a1bf67aa5ef69df39151bcc4846021ea2c4d6e3aa3"
+  }
+}

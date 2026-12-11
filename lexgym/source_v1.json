@@ -1,0 +1,17 @@
+{
+  "revision": "95e6991236b03d58dd78169c8ad15b1698ad1edb",
+  "sha256": {
+    "graph/dakota_entries.parquet": "410eea9f59cbde8ae6fa3c70bd4969eba17fb647a9def189e89fdfb93a044869",
+    "graph/edges.parquet": "9ba70d480b836f2e318e6ad4fffa052b1f9da47233fcb6a52ef7f28c5a751065",
+    "graph/english_entries.parquet": "202fcf5d93df79da03d572425e97f3aed16c3d874daabb0891db38387a5394b5",
+    "graph/report.json": "5dbd9b691d814b4d7338021bf173d9f95d3885cdf589e60ff8a7da33e54c5540",
+    "tasks_jsonl/eval_heldout_rule.jsonl": "dee5fa4ffffde17b7f0b48d70eb99512681f16cf15d1126706fba68b44c2a02d",
+    "tasks_jsonl/eval_recall.jsonl": "0c912e2da99b4ef6fe22f915ac4f960f3e24b6076e80f37f3228a6918de04279",
+    "tasks_jsonl/lookup_index.json": "0b24fc411249ef202878729f9a6bdc3f680f82827d918e880ca2467e0a8e08b1",
+    "tasks_jsonl/report.json": "d0501ff05b3128fe0427000565882ceeb759789c1687465c1ceb14502ae06d2f",
+    "tasks_jsonl/rl_train.jsonl": "8bbdca9725c2921bd8c4cce6f4c56aabf58da1bc9f164196e9abb6a9f020bdf3",
+    "tasks_jsonl/sft_mixed.jsonl": "41f6d2dafb6f39375265d7b704461602fcee654970da66f9d920f3bcabd8719b",
+    "tasks_jsonl/sft_mixed.report.json": "5078d4f707d2050eb2622ca831b1e38b8864f73697d2c132dd1be435549d72b2",
+    "tasks_jsonl/sft_train.jsonl": "de8bdd58b796423d4e046c8bc48fb5f0421f9f090c22b133ebb44f28110ca646"
+  }
+}

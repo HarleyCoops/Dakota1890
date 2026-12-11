@@ -227,14 +227,18 @@ Wave 2 conditional follow-ups add component-wise sub-skill advantages, **online 
 3. Runs an optional 1-step Stage 2 GRPO smoke test on Tinker (`< $0.05` if `TINKER_API_KEY` is set; gracefully skipped otherwise).
 4. Loads [`HarleyCooper/Qwen3.5-4B-Riggs1890-lexgym-pilot`](https://huggingface.co/HarleyCooper/Qwen3.5-4B-Riggs1890-lexgym-pilot) on a free Colab T4 GPU, generates on unseen word families + a served `LOOKUP:` entry, and scores outputs live.
 
-### 1. Rebuild the lexicon graph, mixed SFT turns, and run anti-hack tests locally (CPU, < 30s)
+### 1. Restore the full graph and freeze a prospective test on CPU
+
+The raw checkout lacks scans 102 and 335–430 as extraction JSON. Use the pinned
+[recovery and split protocol](docs/LEXGYM_FREEZE.md) for all 336 dictionary scans.
+The historical bank contains the v1 test rows. For new experiments use only
+`data/inflection_v1/development` with a fresh base model.
 
 ```bash
-pip install -r requirements.txt -r requirements-dev.txt
-python -m lexgym.build_graph                  # data/extracted -> data/lexicon_graph
-python -m lexgym.tasks                        # data/lexicon_graph -> data/lexgym_tasks
-python cookbook/build_mixed_sft.py --one-hop 3000
-python -m pytest tests/test_lexgym.py -q      # verifies splits, scorers, and reward-hack probes
+python -m pip install pyarrow==26.0.1 pytest
+python -m lexgym.restore
+python -m lexgym.freeze
+python -m pytest -q tests/test_lexgym.py tests/test_lexgym_freeze.py tests/test_eval_metrics.py
 ```
 
 ### 2. Install as a standalone `verifiers` environment (no repo checkout needed)
