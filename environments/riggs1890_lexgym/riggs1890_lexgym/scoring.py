@@ -10,6 +10,7 @@ Reward arms. `task["arm"]` (injected by the dataset loader; default
 "baseline") selects the composition of the training reward:
 
 - baseline: the composition the pilots and the 13 November smoke ran.
+- exact and partial: binary set match and unpenalized set F1 for inflection.
 - gated (arms a1 / a2 / c1): `char_dice` leaves the `en_to_dak` reward —
   1.0 for an accepted form, 0.7 for an n / ŋ difference, 0 otherwise — and
   stays in the ledger as a diagnostic. `syllabify` keeps its `letters_ok`
@@ -33,6 +34,8 @@ MAX_SPAN_RATIO = 3.0
 
 # change when any reward rule changes; traces record the version per arm
 SCORER_VERSIONS = {
+    "exact": "inflection-exact-v1",
+    "partial": "inflection-f1-v1",
     "baseline": "2026-11-10.2",
     "gated": "2026-11-13-gated.1",
 }
@@ -175,7 +178,13 @@ def score(task: dict, completion: str) -> tuple[float, dict]:
     longest = max([len(task.get("answer") or "")] + [len(a) for a in task["accepted"]])
     ratio = len(span) / max(1, longest)
     length_mult = 1.0 if ratio <= MAX_SPAN_RATIO or len(span) <= 24 else MAX_SPAN_RATIO / ratio
-    reward = led["raw"] * length_mult
+    if task.get("arm") in {"exact", "partial"}:
+        if task["task"] != "inflect":
+            raise ValueError("Matched reward arms require inflection tasks")
+        length_mult = 1.0
+        reward = led["exact"] if task["arm"] == "exact" else led["raw"]
+    else:
+        reward = led["raw"] * length_mult
     ledger = {k: float(v) for k, v in led.items()}
     ledger.update(parse_ok=float(parse_ok), answer_len=float(len(span)), length_mult=length_mult, reward=reward)
     return reward, ledger

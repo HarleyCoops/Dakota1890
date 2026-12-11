@@ -41,6 +41,10 @@ class LexgymSFTBuilder(ChatDatasetBuilder):
         def to_datum(row: dict):
             return conversation_to_datum(row["messages"], renderer, max_length, TrainOnWhat.LAST_ASSISTANT_MESSAGE)
 
+        if self.test_size == 0:
+            return SupervisedDatasetFromHFDataset(
+                ds, batch_size=self.common_config.batch_size, map_fn=to_datum
+            ), None
         test, train_ds = ds.take(self.test_size), ds.skip(self.test_size)
         return (SupervisedDatasetFromHFDataset(train_ds, batch_size=self.common_config.batch_size, map_fn=to_datum),
                 SupervisedDatasetFromHFDataset(test, batch_size=len(test), map_fn=to_datum))
@@ -49,6 +53,9 @@ class LexgymSFTBuilder(ChatDatasetBuilder):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--model-name", required=True)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--load-checkpoint-path")
+    ap.add_argument("--use-all-rows", action="store_true")
     ap.add_argument("--sft-file", default="data/lexgym_tasks/sft_train.jsonl")
     ap.add_argument("--log-path", default="lexgym_runs/sft")
     ap.add_argument("--batch-size", type=int, default=128)
@@ -67,7 +74,9 @@ def main() -> None:
                                             train_on_what=TrainOnWhat.LAST_ASSISTANT_MESSAGE)
     cfg = train.Config(
         log_path=a.log_path, model_name=a.model_name, recipe_name="lexgym_riggs1890_sft", renderer_name=renderer_name,
-        dataset_builder=LexgymSFTBuilder(common_config=common, file_path=a.sft_file),
+        load_checkpoint_path=a.load_checkpoint_path,
+        dataset_builder=LexgymSFTBuilder(common_config=common, file_path=a.sft_file, seed=a.seed,
+                                         test_size=0 if a.use_all_rows else 256),
         learning_rate=a.learning_rate, lora_rank=a.lora_rank, num_epochs=a.num_epochs, max_steps=a.max_steps,
         save_every=a.save_every, eval_every=25, wandb_project=a.wandb_project or None, wandb_name=a.wandb_name,
     )

@@ -39,3 +39,5 @@ for diagnostics. Check missing_tasks in summary.json.
    scans with a Dakota reviewer. Record alternate valid forms separately from
    source errors. Route development failures into regression tests. Keep sealed
    test failures out of rewards and training until the benchmark is retired.
+
+The [paired inflection protocol](LEXGYM_PAIRED.md) implements the prospective comparison and supersedes the partial checkout instructions above for new runs.

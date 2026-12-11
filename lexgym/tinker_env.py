@@ -219,7 +219,8 @@ def load_tasks(path: Path, tasks: Sequence[str] | None = None, limit_per_task: i
                arm: str = "baseline") -> list[dict]:
     rows = [json.loads(line) for line in Path(path).open(encoding="utf-8")]
     if tasks:
-        rows = [r for r in rows if r["task"] in set(tasks)]
+        selected = set(tasks)
+        rows = [r for r in rows if r["task"] in selected]
     rng = random.Random(seed)
     rng.shuffle(rows)
     if limit_per_task > 0:
@@ -244,7 +245,7 @@ class LexgymDatasetBuilder(RLDatasetBuilder):
     eval_limit_per_task: int = 50
     renderer_name: str | None = None
     seed: int = 42
-    # reward arm: "baseline" or "gated" (see scoring.py); recorded in the traces
+    # Reward composition is recorded in the traces.
     arm: str = "baseline"
     # traces: one JSON line per rollout, with text, token ids, log-probabilities and the ledger
     trace_dir: str | None = None
@@ -262,6 +263,8 @@ class LexgymDatasetBuilder(RLDatasetBuilder):
         train = load_tasks(d / "rl_train.jsonl", self.train_tasks, self.train_limit_per_task, self.seed, self.arm)
         evals = (load_tasks(d / "eval_heldout_rule.jsonl", None, self.eval_limit_per_task, self.seed, self.arm)
                  + load_tasks(d / "eval_recall.jsonl", None, self.eval_limit_per_task, self.seed, self.arm))
+        if self.arm in {"exact", "partial"}:
+            evals = [row for row in evals if row["task"] == "inflect"]
         trace = None
         if self.trace_dir:
             trace = TraceWriter(self.trace_dir, {
