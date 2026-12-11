@@ -26,6 +26,7 @@ from tinker_cookbook import model_info, renderers
 from tinker_cookbook.rl.types import Action, ActionExtra, Env, EnvGroupBuilder, RLDataset, RLDatasetBuilder, StepResult
 from tinker_cookbook.tokenizer_utils import get_tokenizer
 
+from . import grammar
 from .orthography import loose, plain
 from .scoring import extract_answer, score, scorer_version
 from .tasks import LOOKUP_BUDGET, LOOKUP_SYSTEM_PROMPT, SYSTEM_PROMPT
@@ -108,6 +109,8 @@ class LexgymEnv(Env):
         self.task, self.renderer, self.index = task, renderer, index
         self.is_lookup = task["task"].startswith("lookup")
         system = LOOKUP_SYSTEM_PROMPT.format(budget=LOOKUP_BUDGET) if self.is_lookup else SYSTEM_PROMPT
+        if task["task"] == "grammar":
+            system = grammar.SYSTEM
         self.messages: list[dict[str, Any]] = [{"role": "system", "content": system},
                                                {"role": "user", "content": task["prompt"]}]
         self.lookups = 0
@@ -136,7 +139,12 @@ class LexgymEnv(Env):
             self.messages += [{"role": "assistant", "content": visible.strip()}, {"role": "user", "content": result}]
             return StepResult(reward=0.0, episode_done=False, next_observation=self._observation(),
                               next_stop_condition=self.stop, metrics={})
-        reward, ledger = (0.0, {"exact": 0.0, "raw": 0.0, "parse_ok": 0.0, "reward": 0.0}) if call else score(self.task, text)
+        if self.task["task"] == "grammar":
+            reward, ledger = grammar.reward(self.task, text)
+        elif call:
+            reward, ledger = 0.0, {"exact": 0.0, "raw": 0.0, "parse_ok": 0.0, "reward": 0.0}
+        else:
+            reward, ledger = score(self.task, text)
         ledger = {k: float(v) for k, v in ledger.items()}
         if self.is_lookup:
             ledger.update(lookups_used=float(self.lookups), target_entry_seen=self.target_seen,
@@ -259,12 +267,20 @@ class LexgymDatasetBuilder(RLDatasetBuilder):
         name = pick_renderer_name(self.model_name, self.renderer_name)
         renderer = renderers.get_renderer(name, tokenizer=get_tokenizer(self.model_name))
         d = Path(self.task_dir)
-        index = LexiconIndex(d / "lookup_index.json")
+        is_grammar = self.arm == "grammar"
+        index = None if is_grammar else LexiconIndex(d / "lookup_index.json")
         train = load_tasks(d / "rl_train.jsonl", self.train_tasks, self.train_limit_per_task, self.seed, self.arm)
-        evals = (load_tasks(d / "eval_heldout_rule.jsonl", None, self.eval_limit_per_task, self.seed, self.arm)
-                 + load_tasks(d / "eval_recall.jsonl", None, self.eval_limit_per_task, self.seed, self.arm))
-        if self.arm in {"exact", "partial"}:
-            evals = [row for row in evals if row["task"] == "inflect"]
+        if is_grammar:
+            files = ("rl_train.jsonl", "dev.jsonl")
+            evals = load_tasks(d / "dev.jsonl", None, -1, self.seed, self.arm)
+            if not train or not evals or any(t["task"] != "grammar" for t in train + evals):
+                raise ValueError("Expected paired grammar data")
+        else:
+            files = ("rl_train.jsonl", "eval_heldout_rule.jsonl", "eval_recall.jsonl", "lookup_index.json")
+            evals = (load_tasks(d / "eval_heldout_rule.jsonl", None, self.eval_limit_per_task, self.seed, self.arm)
+                     + load_tasks(d / "eval_recall.jsonl", None, self.eval_limit_per_task, self.seed, self.arm))
+            if self.arm in {"exact", "partial"}:
+                evals = [row for row in evals if row["task"] == "inflect"]
         trace = None
         if self.trace_dir:
             trace = TraceWriter(self.trace_dir, {
@@ -272,10 +288,9 @@ class LexgymDatasetBuilder(RLDatasetBuilder):
                 "load_checkpoint_path": self.load_checkpoint_path, "renderer": name,
                 "temperature": self.temperature, "max_tokens": self.max_tokens,
                 "train_group_size": self.group_size, "train_batch_size": self.batch_size, "seed": self.seed,
-                "arm": self.arm, "scorer_version": scorer_version(self.arm),
+                "arm": self.arm, "scorer_version": "grammar-v1" if is_grammar else scorer_version(self.arm),
                 "lexgym_commit": _git_commit(),
-                "task_files_sha256": {f: _sha256(d / f) for f in
-                                      ("rl_train.jsonl", "eval_heldout_rule.jsonl", "eval_recall.jsonl", "lookup_index.json")},
+                "task_files_sha256": {f: _sha256(d / f) for f in files},
             })
         return (LexgymDataset(train, self.batch_size, self.group_size, renderer, index, trace, "train"),
                 LexgymDataset(evals, self.batch_size, 1, renderer, index, trace, "eval"))

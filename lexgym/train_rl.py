@@ -40,7 +40,7 @@ from tinker_cookbook.rl.train import KLReferenceConfig
 from .advantages import group_advantages
 from .tinker_env import LexgymDatasetBuilder, pick_renderer_name
 
-SCORING_ARM = {"partial": "partial", "exact": "exact", "baseline": "baseline", "a1": "gated", "a2": "gated", "c1": "gated"}
+SCORING_ARM = {"grammar": "grammar", "partial": "partial", "exact": "exact", "baseline": "baseline", "a1": "gated", "a2": "gated", "c1": "gated"}
 
 
 def main() -> None:
@@ -77,6 +77,8 @@ def main() -> None:
     a = ap.parse_args()
     load_dotenv()
 
+    if a.rl_arm == "grammar" and not a.load_checkpoint_path:
+        ap.error("Grammar GRPO requires the paired SFT training state")
     if a.rl_arm in {"exact", "partial"}:
         a.train_tasks = ["inflect"]
     if a.rl_arm == "c1" and not a.load_checkpoint_path:
