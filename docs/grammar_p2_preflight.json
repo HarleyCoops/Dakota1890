@@ -1,0 +1,28 @@
+{
+  "source": "610a832dd38248e878f222c032fdfd012f6751ed8d6f934f07f661e0d9982853",
+  "train": 1313,
+  "dev": 112,
+  "rules": 462,
+  "by_type": {
+    "morphology": 728,
+    "syntax": 272,
+    "phonology": 77,
+    "particles": 54,
+    "conjugation": 182
+  },
+  "marked": 91,
+  "files": {
+    "dev.jsonl": "c0d80bb40559b78d79b6169d95601c74a7c3bdb8c383e183e40884c314cb4214",
+    "rl_train.jsonl": "6b169a92a32d73f083c39ede1e7d811b242ae8d36ce53991930ce201ddf0d94f",
+    "sft_train.jsonl": "0d169eb7e45dc22794f8669d15f40858bcf35d521eb77e4adbbe39cb1b0e57c8"
+  },
+  "sft_steps": 101,
+  "grpo_steps": 101,
+  "train_rollouts": 10504,
+  "renderer": "qwen3_5_disable_thinking",
+  "development": 112,
+  "model": "Qwen/Qwen3.5-4B",
+  "seed": 42,
+  "batch": 13,
+  "group": 8
+}
