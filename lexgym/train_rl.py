@@ -8,6 +8,7 @@ Dakota word it does not know, so lexical tasks give no gradient.
 Reward arms (--rl-arm), each compared against the unchanged baseline loop on
 the same base model, seed set, and evaluation sets:
 
+- exact / partial: inflection-only set match / set F1 with no length multiplier.
 - baseline: the composition the pilots and the 13 November smoke ran.
 - a1: gated composition. `char_dice` leaves the en_to_dak reward (1.0 exact,
   0.7 n / ŋ, else 0) and stays in the ledger as a diagnostic. scoring.py
@@ -39,7 +40,7 @@ from tinker_cookbook.rl.train import KLReferenceConfig
 from .advantages import group_advantages
 from .tinker_env import LexgymDatasetBuilder, pick_renderer_name
 
-SCORING_ARM = {"baseline": "baseline", "a1": "gated", "a2": "gated", "c1": "gated"}
+SCORING_ARM = {"grammar": "grammar", "partial": "partial", "exact": "exact", "baseline": "baseline", "a1": "gated", "a2": "gated", "c1": "gated"}
 
 
 def main() -> None:
@@ -48,6 +49,7 @@ def main() -> None:
     ap.add_argument("--load-checkpoint-path", default=None, help="SFT state path (tinker://...).")
     ap.add_argument("--task-dir", default="data/lexgym_tasks")
     ap.add_argument("--log-path", default="lexgym_runs/rl")
+    ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--train-tasks", nargs="*", default=None)
     ap.add_argument("--train-limit-per-task", type=int, default=-1)
     ap.add_argument("--eval-limit-per-task", type=int, default=50)
@@ -75,6 +77,10 @@ def main() -> None:
     a = ap.parse_args()
     load_dotenv()
 
+    if a.rl_arm == "grammar" and not a.load_checkpoint_path:
+        ap.error("Grammar GRPO requires the paired SFT training state")
+    if a.rl_arm in {"exact", "partial"}:
+        a.train_tasks = ["inflect"]
     if a.rl_arm == "c1" and not a.load_checkpoint_path:
         raise SystemExit(
             "--rl-arm c1 penalises KL against the supervised checkpoint, so it needs "
@@ -92,7 +98,7 @@ def main() -> None:
     renderer_name = pick_renderer_name(a.model_name)
     builder = LexgymDatasetBuilder(
         model_name=a.model_name, task_dir=a.task_dir, batch_size=a.batch_size, group_size=a.group_size,
-        train_tasks=a.train_tasks, train_limit_per_task=a.train_limit_per_task,
+        seed=a.seed, train_tasks=a.train_tasks, train_limit_per_task=a.train_limit_per_task,
         eval_limit_per_task=a.eval_limit_per_task, renderer_name=renderer_name,
         trace_dir=None if a.trace_dir == "off" else (a.trace_dir or f"{a.log_path}/traces"),
         run_id=a.wandb_name or a.log_path.rstrip("/").split("/")[-1], stage=a.stage,
