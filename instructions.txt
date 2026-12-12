@@ -1,0 +1,525 @@
+# Community Language Compiler — implementation plan for Astra
+
+For the next Astra instance: implement this in small, tested increments. Start
+with Task 1, not another training run. If using Hermes with parallel workers,
+use subagent-driven-development for independent tasks, then review each change
+for specification compliance and code quality. Keep one owner for shared files.
+
+Goal: an organization can take a source it controls, build a useful local
+language resource, inspect and correct it, decide whether to train a model,
+and keep operating it without the author's accounts or continued assistance.
+
+Architecture: keep Dakota1890 as the Riggs reference implementation. Separate
+shared source, provenance, policy, evaluation and release machinery from
+language-specific records, conventions and verifiers. Reuse existing work
+before creating another framework. A searchable dictionary is a valid final
+product. Training, cloud processing and publication are independent choices.
+
+Stack: Python 3.12+, UTF-8, JSON/JSONL, pytest and the existing LexGym modules.
+Keep the basic compiler CPU-only. Optional backends include local inference,
+Tinker and the existing verifiers environment. Do not require a hosted account
+for the offline workflow. Proposed paths and interfaces below are work to do,
+not assertions that they already exist.
+
+===============================================================================
+0. OPERATING INSTRUCTIONS AND RESEARCH BOUNDARIES
+===============================================================================
+
+Repository: https://github.com/HarleyCoops/Dakota1890
+Audited main: 9178796fc841bacb099c4877e3563fcee0f48c7e
+Reference dataset: https://huggingface.co/datasets/HarleyCooper/riggs1890-lexicon-graph
+Reference revision: 95e6991236b03d58dd78169c8ad15b1698ad1edb
+
+Read README.md, CLAUDE.md, cookbook/README.md and this file. Verify current
+HEAD, origin, branch, changed paths and CI before editing. The older GRPO
+project and the newer LexGym pipeline coexist. For the work below trace calls
+from lexgym/, cookbook/ and tests/test_lexgym.py, not just the legacy guide.
+Check the contents of the revision you are actually implementing against.
+
+Work from a clean checkout or isolated worktree. Preserve local extractions,
+experiments and unrelated edits. Do not clean ignored data, broadly unignore
+data/, rewrite history or stage an entire working tree. Do not open credential
+files. Use only approved source paths. This document authorizes no spending,
+external processing of restricted inputs, outreach, uploads or releases. Get
+explicit authorization for each of those actions and for changes in sibling
+repositories. Never infer community participation or permissions from access.
+
+For each task: write a failing test, capture its actual failure, implement the
+smallest change, rerun that test and the earlier gates, then review the diff.
+Keep changes independently reversible. When authorized, commit explicit paths
+only. Maintain a local handoff with current SHA, completed gates, failed gates,
+commands, relevant output locations, actual cost, approvals still needed and
+one next action. Do not put private paths or restricted evidence in public logs.
+When blocked on a source or approval, continue with the approved fixture and
+mark the full run BLOCKED. Never report a fixture as an independent replication.
+
+Decisions that must survive refactoring:
+
+* Historical evidence is not a statement about contemporary usage. A dictionary
+  is not a fluent speaker. Attribute period, variety, compiler and uncertainty.
+* A community chooses its own governance, reviewers, procedures, terminology,
+  retention, permitted uses and right to stop. CARE and OCAP® may inform that
+  discussion where appropriate; neither is a substitute for an agreement.
+* Keep archival transcriptions, normalized forms, inferred forms and contemporary
+  decisions distinct. Never silently replace one with another.
+* Distinguish source reproduction, dataset replay, training replication and
+  independent handoff. Each needs its own evidence and status.
+
+===============================================================================
+1. BASELINE TO PRESERVE — WHAT WAS AND WAS NOT REPRODUCED
+===============================================================================
+
+A CPU audit compared tracked inputs with a complete local extraction at the
+revision above. These numbers apply to this edition and this build only.
+
+                                          Git inputs       Complete inputs
+  Extracted page JSON files                     239                    336
+  Dictionary entries                         14,556                 24,224
+  English-side entries                            0                  7,244
+  Word families                              10,954                 12,135
+  RL rows                                    54,721                 68,911
+  Single-turn SFT rows                       41,528                 56,120
+  Replayed lookup turns                      10,728                 13,341
+  Mixed SFT rows                             52,256                 69,461
+  Held-out task bank                          4,348                  5,284
+  Recall tasks                                  300                    600
+  Original offline tests                  12/13 pass             13/13 pass
+
+Complete inputs: 16,980 Dakota-side entries; 5,279 English-side forms attested
+in the Dakota half; 3,208 Dakota entries attested twice. These count different
+things. Reported train/held-out family intersection: zero. Audit beyond that
+single number (Task 3). The full RL JSONL SHA-256 at the reference build was:
+8bbdca9725c2921bd8c4cce6f4c56aabf58da1bc9f164196e9abb6a9f020bdf3
+
+RL bytes matched the pinned Hub artifact. Parsed records and order matched for
+sft_train, sft_mixed, eval_recall and eval_heldout_rule. Byte equality is not
+claimed for all files. This audit started from extracted JSON, not fresh OCR.
+It did not retrain a model, validate every transcription or verify fluency.
+
+The published graph and tasks are downstream outputs. They are not a substitute
+for the missing extraction snapshot when claiming a source rebuild. At audit,
+97 page files were absent from Git, including all 60 pages from 371 onward.
+.gitignore:95 ignored data/. lexgym/build_graph.py:75-98 accepted whatever the
+glob returned. tests/test_lexgym.py:116-134 detected absent reverse witnesses
+only AFTER generation. The direct script invocation also failed to import
+lexgym in an isolated checkout. Run the builder as a module from the repo root.
+
+Reproduce the historical behavior only in scratch space. On a machine with the
+audited commit and pytest available, from the repository root, run in Bash:
+
+  set -euo pipefail
+  ref=9178796fc841bacb099c4877e3563fcee0f48c7e
+  work=$(mktemp -d)
+  git archive "$ref" lexgym cookbook/build_mixed_sft.py tests/test_lexgym.py environments/riggs1890_lexgym/riggs1890_lexgym data/extracted | tar -x -C "$work"
+  (
+    cd "$work"
+    unset PYTHONPATH
+    python -m lexgym.build_graph
+    python -m lexgym.tasks --seed 42
+    python -m cookbook.build_mixed_sft --one-hop 3000 --seed 0
+    python -m pytest tests/test_lexgym.py -q -rs
+  )
+
+The historical final command should fail test_generated_data_gold_and_leakage.
+Do not weaken it. In a SECOND fresh scratch export use the same commands with
+python -m lexgym.build_graph --extracted "$APPROVED_EXTRACTED_DIR" instead of
+the default build. Supply an absolute, approved full input directory. Do not mix
+outputs. The old commit remains a negative control after the new code is fixed.
+
+===============================================================================
+2. IMPLEMENTATION SEQUENCE AND 90-DAY MILESTONES
+===============================================================================
+
+Use days as planning windows, not evidence of completion. Enforce the gates.
+
+DAYS 1–14 | Make Dakota independently reproducible
+
+Task 1. Stop incomplete builds before writing output.
+  Read .gitignore, lexgym/build_graph.py, lexgym/tasks.py and the original tests.
+  Add tests/test_source_manifest.py and lexgym/source_manifest.py. First write
+  test_missing_reverse_section_fails_before_write. Run:
+    python -m pytest tests/test_source_manifest.py -k missing_reverse -q
+  Verify the test fails because incomplete input is accepted, not because of
+  a broken fixture. Add a preflight to the graph entry point before any writes.
+  A trusted, versioned manifest must specify edition, source ID, approved input
+  revision, file IDs, relative paths, page IDs, section/direction, SHA-256 per
+  file, schema version, expected coverage, and permitted processing. Construct
+  it from an independently checked source inventory, never from the directory
+  under test at build time. Validate page identity as well as counts. For this
+  Riggs release check 095–430 inclusive, English starting at 371, against the
+  approved manifest. Do not impose bidirectionality on a one-way vocabulary.
+  Test empty inputs, missing middle page, missing section, duplicate IDs,
+  malformed records, wrong edition, altered bytes, and legitimate one-way input.
+  Fail with useful missing IDs and no partial or stale successful output. Write
+  to a fresh staging directory; mark success and promote only after validation.
+  Repeat the targeted test and run the whole manifest suite. No hidden bypass.
+
+Task 2. Provide three explicit entry points, not three indistinguishable demos.
+  Create docs/reproduction.md, a small permitted tests/fixtures/language_pack/
+  and a CPU-only driver under tools/reproduce/. Define these proposed modes:
+    fixture: packaged, rights-cleared input; no network, tokens or GPU.
+    replay: locally supplied or explicitly fetched pinned generated Hub files.
+    rebuild: validated extracted source -> graph -> tasks -> mixed SFT -> tests.
+  A separate optional scan-to-extraction step must record OCR engine/version,
+  prompts, settings, original page coordinates, human review and error samples.
+  Never label an extraction rebuild as proof of scan-to-text accuracy.
+  Supply an approved versioned snapshot or instructions for the custodian to
+  assemble it locally. Do not publish the missing pages without permission.
+  Keep code, schemas, small fixture and tests in Git. Keep large inputs, outputs
+  and adapters in approved versioned storage or on the organization's machine.
+  Lock minimal CPU dependencies separately from GPU and hosted dependencies.
+  Update README.md and cookbook/README.md. Run the module form above without
+  PYTHONPATH tricks. Explain how to run and interpret all three modes.
+
+Task 3. Prove provenance and split integrity.
+  Inspect lexgym/orthography.py, build_graph.py, tasks.py:80-145, scoring.py,
+  cookbook/build_mixed_sft.py:102-135 and the packaged environment copy.
+  Add tests/test_lineage.py. Trace source -> entry -> family -> task -> SFT
+  turn or RL row -> score. Use a sidecar keyed by release, artifact and row ID
+  if adding fields would break historical replay. Include BOTH entries in a
+  two-hop trace. Preserve raw glyphs and audit normalization collisions.
+  Partition before paraphrasing or replay. Check related roots, homographs,
+  reverse forms, aliases, synthetic siblings and exposed lookup transcripts,
+  not only rows with info.family. Audit which lookup entries the model could
+  actually read. Exclude held-out content from training-time tool observations;
+  explicitly allow it in the open-book test index. Disable tools on closed-book
+  tasks. Recall intentionally samples training vocabulary. Never call it unseen.
+  Test corrupt variants and cross-split collisions. If a stricter split changes
+  counts, keep the old release replayable and create a documented new revision.
+
+Task 4. Add a release gate in .github/workflows/ci.yml or a focused workflow.
+  Run fixture and rejection tests on a clean runner without paid dependencies.
+  Give the full rebuild a separate approved runner/input path. Check every
+  expected file, row count, split, scorer version, witness tier and ordered
+  record digest. Record raw bytes and canonical UTF-8 JSON digests separately;
+  sort object keys, preserve array/row order and do not normalize source text.
+  Run python -m pytest tests/test_lexgym.py -q -rs AFTER generating full tasks.
+  A skipped generated-data test cannot pass the full gate. Verify a second
+  clean build and compare outputs. Keep private data out of CI caches and logs.
+  Gate: original 13 tests pass without skips on the reference full build, new
+  tests pass, the incomplete build stops early, and the documented fixture
+  works without an account. Otherwise report the specific incomplete gate.
+
+DAYS 15–30 | Extract shared infrastructure without replacing working systems
+
+Task 5. Compare implementations before choosing a dependency.
+  Review Dakota1890, Cree1865 (Watkins), and, if available and authorized,
+  volume2gym / Source2Agent: docs/architecture/source-to-agent.md and its
+  Lantern & Ledger fixture. In docs/compiler-contract.md map source spans,
+  citations, immutable knowledge units, task schemas, verifier inputs, reward
+  ledgers, model manifests and release checks. Record reuse vs adapter vs gap.
+  Prefer a compatible reusable contract. If upstream is inaccessible, keep a
+  minimal local interface; never require a private checkout for a public build.
+  Do not copy private code or publish another project's internal information.
+
+Task 6. Implement the smallest tested language-pack interface.
+  Proposed layout: lexgym/packs/riggs1890/, lexgym/packs/watkins1865/,
+  lexgym/contracts.py, tests/test_pack_contract.py. Preserve existing command
+  names as wrappers. Move edition boundaries, orthography, aliases, POS labels,
+  segmentation, prompts, accepted forms, morphology, split grouping and task
+  availability into packs. Use reviewed code for linguistic rules where needed.
+  Shared stages: validate -> ingest -> cite -> group -> split -> generate ->
+  verify -> evaluate -> export. No language-name branches in the shared core.
+  Each pack declares source directions, supported tasks, missing capabilities,
+  reviewer roles and access policy. Unsupported is N/A with a reason, not zero.
+  Test two different source structures on CPU before abstracting further.
+
+Task 7. Enforce permission and evidence contracts before any new ingestion.
+  Add lexgym/policy.py and tests/test_policy.py. Use denied-by-default actions:
+  local display, external processing, evaluation, training, retention, export,
+  distribution of weights and publication. Permissions are separate and scoped
+  to source, record, purpose, recipient, expiry and policy version. Resolve
+  conflicts conservatively. Apply restrictions to derived artifacts, retrieval
+  indexes, logs, backups, cached examples, evaluation reports and model releases.
+  Test that an unauthorized operation is stopped BEFORE any external call or
+  write. Test unknown policy, revocation, expiry and mixed-permission batches.
+  Use a documented fixture-only policy for synthetic tests. No live permissions
+  may be inferred from public-domain status or from a model's confidence.
+
+  Evidence axes, not a single ladder of truth:
+    ATTESTED: a source span states it. CORROBORATED: link each witness and say
+    whether independent or simply both halves of one volume. RULE-LICENSED:
+    cite a rule and its version. UNVERIFIED: candidate only. COMMUNITY-APPROVED:
+    record scope and review authority separately. RESTRICTED: access policy,
+    independent of evidence quality. Do not turn an inference into attestation.
+  Gate: same core handles a dictionary and a sparse table; policy denials work
+  offline, and the Riggs reference can still be replayed.
+
+DAYS 31–50 | Replicate and measure
+
+Task 8. Run Experiments 3 and 2 below on CPU first. Register Experiment 1 before
+  any paid pilot. Use the existing Cree extraction and anchored paraphrase work
+  where approved. Treat reported 19,560 entries, 38,870 directional anchors and
+  490,280 expanded rows as historical comparison points, not independent facts
+  to force into a rebuild. Verify counts from the selected revision. Split by
+  source family before generating variants. Never count paraphrases as new
+  attestations. Measure time, storage, manual corrections and cost per stage.
+  Gate: a cross-pack report, a source-size coverage curve and a list of any
+  required core changes. A CPU result is not a neural result.
+
+DAYS 51–70 | Deliver a locally useful application
+
+Task 9. Build the reviewer workflow before scaling training.
+  Inspect cookbook/space/engine.py and app.py for reusable interaction logic.
+  Keep the private local interface separate from public demos. Proposed paths:
+  reviewer/, tests/test_review_workflow.py and docs/operator-guide.md.
+  Implement local search, visible page/entry evidence, transcription beside
+  normalization, proposed response, uncertainty, variants and review history.
+  Offer accept, correct, add variant, mark historical, restrict, reject, defer
+  and explain. Capture prompt, attempted answer and narrative correction only
+  where retained use is authorized. Support conflicting reviews without forcing
+  consensus. Require an explicit decision for each downstream use. A correction
+  must not silently enter training. Do not persist text marked do-not-retain.
+  Test with permitted fixtures: search -> inspect -> correct -> restrict ->
+  export -> restore -> withdraw. Check that withdrawn content cannot re-enter
+  from an old export. Keep an artifact dependency list to identify affected
+  checkpoints, quarantine them and retrain from eligible inputs if required.
+  Do not promise that deleting a row erases learned weights or recalled copies.
+  Gate: a non-programmer can complete the workflow without a shell or account.
+
+Task 10. Package five independently selectable levels:
+  0. Local searchable, cited dictionary; no model.
+  1. Retrieval with evidence and abstention; no fine-tuning.
+  2. Optional word and lookup-trajectory supervised fine-tuning (SFT).
+  3. Optional verifier-backed group relative policy optimization (GRPO).
+  4. Approved corrections, evaluation, reversible local improvements.
+  Export only the permitted subset: sources, reviewed records, correction
+  history, pack, tests, policy, dependency lock, installation package, optional
+  adapters and compatible base-model instructions. Respect weight licenses.
+  Include checksums, restore instructions and a migration path. Test a second
+  machine with no inherited accounts. Run Experiment 4 where permitted.
+
+DAYS 71–90 | Independent handoff and validation
+
+Task 11. Run Experiment 5. Ship an offline operator guide, maintainer guide,
+  cost estimator, permission and maintenance templates, reproducibility report,
+  known limitations, rollback instructions and an optional demonstration made
+  only with approved material. A recorded demo requires separate consent.
+  Prepare the paper described in section 5. Publish nothing automatically.
+  No partner is required to accept an invitation or to operate a model.
+
+===============================================================================
+3. EXPERIMENTAL PROTOCOL — FREEZE BEFORE RUNNING
+===============================================================================
+
+Add proposed experiments/community_compiler/{protocol.md,configs/,schemas/}
+and tests/test_experiment_contract.py. Use a separate local run directory.
+Before seeing test outcomes, freeze a manifest per experiment: hypothesis,
+primary contrast, minimally useful effect and tolerable regressions, data and
+pack revisions, eligibility, exclusion rules, split IDs, sample sizes, model
+and tokenizer revision, chat template, optimizer, learning rates, LoRA rank,
+training tokens, update and rollout budgets, seeds, checkpoints, tool access,
+scorer versions, stopping rule, hardware/backend, runtime and cost ceilings.
+Specify numeric decision margins with the project owner BEFORE confirmatory
+runs. If none are approved, label the run exploratory and report estimates.
+
+Create a development split from training families for tuning. Keep test families
+untouched until settings are locked. Never select the best checkpoint on test.
+For historical comparisons keep the published benchmark fixed; for new claims
+reserve a fresh, previously uninspected confirmation set where possible. Record
+when prior public exposure prevents a genuinely blind test. Check overlap in
+retrieved text as well as training labels. Test exact, alias and near-duplicate
+matches. Report unresolved links and the proportion excluded. Keep evaluation
+independent of the reward implementation; manually audit a stratified sample
+of source readings and accepted/rejected answers with permitted reviewers.
+
+Proposed training seeds: 17, 29, 43. Pair by seed and use identical evaluation
+IDs across relevant arms. Seed data order, sampler and backend where supported;
+record nondeterminism and unavailable controls. A data split seed is not a
+training seed. Report each run, mean and spread. For paired differences use
+10,000 paired bootstrap resamples by family or source anchor, keeping related
+rows together and the same sampled IDs across arms. Report 95% intervals and
+seed-level variation separately. Do not treat three seeds as high precision.
+Check power on development data, fix sample size before testing, and distinguish
+primary contrasts from exploratory breakdowns. Adjust for multiplicity when
+making several confirmatory claims. No selective removal of unsuccessful runs.
+
+Scorecard (always include numerator, denominator, exclusions and task coverage):
+  - Closed-book vocabulary recall, by direction, on previously studied items.
+  - Unseen-family syllabification, POS, root and inflection, separately and
+    macro-averaged over supported tasks. Report exact set match and set F1
+    separately. Never blend retrieval into unaided structural accuracy.
+  - Open-book one-hop and two-hop final answer exact match, target entry reached,
+    valid lookup path, number of calls, citation correctness and tool failures.
+  - Strict original spelling, approved variant match and diacritic error rates.
+  - Unsupported assertions per answered item, correct abstention on deliberately
+    unanswerable cases, incorrect abstention on answerable cases and coverage.
+    Distinguish absence from this source from absence in a living language.
+  - Tokens, inference latency, peak memory, wall time, reviewer minutes, monetary
+    cost and incremental cost per percentage point gained. Report no gain rather
+    than dividing by zero. Keep paid inference and training costs separate.
+
+Historical checkpoints, NOT targets to optimize against:
+  cookbook/results_inkling-2-small.json records mixed SFT on 1,500 frozen tasks.
+  Base/pass 1/pass 2/pass 3 recall: 3.0/29.5/63.7/83.5 percent (600 items).
+  Combined held-out: 44.3/81.4/82.0/81.6 percent (900 items including lookup).
+  Final unaided macro exact: 72.3 percent over four groups of 150. Syllabify
+  90.7, POS 72.0, root 77.3, inflect 49.3. Each lookup group scored 100 on 150.
+  The Qwen3.5-4B word-SFT then GRPO pilot is a DIFFERENT experiment. The earlier
+  cold Dakota and Cree runs reported increasing composite rewards with little
+  exact lexical match. These motivate hypotheses, not causal conclusions.
+
+Run discipline: implement --dry-run, --limit, --resume, --workers and --timeout
+for long jobs. Start with one worker and a bounded fixture. Persist one result
+per stable run/seed/arm/item ID, an append-only status ledger with no sensitive
+content, and a manifest digest. Reject incompatible resumes and duplicate rows.
+Test interruption and restart. Stop on policy failure, leakage, invalid scorer,
+missing artifacts or budget exhaustion. Require separate approval of provider,
+inputs and estimated maximum spend before any external job. No automatic upload
+or hosted telemetry. Keep failed runs inspectable within the retention policy.
+
+===============================================================================
+4. FIVE EXPERIMENTS
+===============================================================================
+
+EXPERIMENT 1 — What does RL add beyond supervised trajectories?
+
+Hypotheses: mixed SFT preserves lookup behavior relative to word-only SFT.
+Post-SFT GRPO may improve structural accuracy beyond mixed SFT alone. An
+executable morphology verifier may improve inflection without hurting recall.
+
+Use a single pinned base model for all arms; prefer Qwen3.5-4B if available
+on the approved backend. Do not substitute another model for only one arm.
+
+  A   Base, no training.
+  B   Word-only SFT.
+  C   Mixed SFT including replayed lookup trajectories.
+  D   Cold GRPO from A.
+  E   Standard GRPO from the exact B checkpoint for that seed.
+  F   Standard GRPO from the exact C checkpoint for that seed.
+  G   GRPO from the same C checkpoint with morphology verification enabled.
+
+Primary comparison: F minus C on closed-book unseen-family macro exact.
+Secondary: C minus B on two-hop retrieval; E minus B on lookup recovery;
+D minus A on lexical exact vs reward; G minus F on inflection exact. Compare
+held-out performance against prespecified recall and tool-use regression limits.
+Match B/C by supervised token budget and D/E/F/G by rollout budget, prompt mix,
+group size and update schedule. Keep F/G identical except verifier treatment.
+Also compare F against a continued mixed-SFT control at matched incremental
+compute to distinguish RL from more optimization. Report both fixed-stage and
+matched-cost results; if the control is unaffordable, narrow the causal claim.
+
+Inspect lexgym/train_sft.py, train_rl.py, tinker_env.py, rules.py, scoring.py,
+advantages.py, evaluate.py and tools/verifier_loop/. Existing --rl-arm names
+baseline, a1, a2 and c1 mean baseline, gating, scaled advantage and KL anchoring;
+they are NOT the seven design arms. Add explicit verified morphology wiring for
+G if absent. Test known valid, invalid, unattested but licensed, ambiguous and
+out-of-scope forms. Freeze rules from training evidence only. Verify changed
+rewards on eligible probes and unchanged scores elsewhere. Use the same final
+judge for all arms. Never compare different composite rewards as accuracy.
+Report nonzero reward groups, within-group variance, format-only improvements,
+answer stuffing, copied tool text and malformed final answers. If RL adds no
+reliable benefit, retain the cheaper option and publish the negative finding
+only if approved. Deliver: per-seed scorecard, paired contrasts and cost frontier.
+
+EXPERIMENT 2 — How little source material is enough?
+
+Use target budgets of 100, 250, 500, 1,000, 2,500, 5,000, 10,000 and the full
+eligible training pool. Count source entries, not paraphrases, tasks or turns.
+Hold out test families first. For each seed create a stable family ordering
+stratified by direction, available morphology and source section. Use nested
+prefixes, never cut a family to hit an exact count. Report actual counts and
+missing task types. Keep tool indexes inside the budget for a scarcity test.
+A separate fixed full-index diagnostic is allowed only if clearly labeled.
+Do not smuggle missing entries back via prompts, related forms or global rules.
+
+At every size measure CPU-only searchable coverage, citation and task yields,
+then retrieval, then approved mixed SFT. Add RL at selected preregistered sizes
+only if justified by Experiment 1. Score a fixed common seen-vocabulary panel
+when possible, a within-budget recall panel, and fixed unseen structural tasks.
+For unavailable answers report correct abstention and coverage, not an invented
+reference. Compare training at fixed passes and, separately, matched tokens.
+Deliver: curves with uncertainty, setup effort and cost by capability. State
+what a small collection can support; do not extrapolate a universal minimum.
+
+EXPERIMENT 3 — Does the compiler transfer across languages and formats?
+
+Freeze a tagged interface and reference Riggs build. Implement Watkins 1865
+as the first independent pack, not a copied Dakota codebase. Use the same
+commands and release checks. Verify source provenance, unicode round trips,
+variant handling, train-family isolation and task-specific answer acceptance.
+Record shared-core diff, pack-only code, configuration, exceptions, manual
+review hours, extraction errors per sampled entry and unsupported capabilities.
+A required core edit is a finding: document it, revise the interface, freeze
+again and rerun BOTH packs. Compare only common tasks under comparable conditions.
+
+Then test a permitted sparse comparative table such as Tolmie & Dawson 1884.
+Keep each column's source label, present-day attribution if approved, uncertainty
+and missing cells explicit. Do not merge varieties, invent reverse witnesses or
+assume the proposed southeastern BC extension is the same as Northwest Coast
+work. A sparse pack may legitimately stop at dictionary or retrieval. Use a
+rights-cleared fixture if real inputs are unavailable. That proves the format
+contract, not cross-language validation. Deliver: transfer matrix and a pack
+author guide showing exactly what a new maintainer must supply.
+
+EXPERIMENT 4 — Which corrections generalize and which cause regressions?
+
+Adapt the Stoney Nakoda prompt / attempt / narrative correction pattern, not
+any unapproved records. Start with an authorized benchmark or controlled test
+fixture. Follow the failure-replay principle: isolate a failure, propose the
+smallest reversible intervention and retest unaffected behavior. A preference
+or local retrieval patch may be preferable to changing weights.
+
+Freeze a checkpoint and index. Compare unchanged control, additional archival
+examples, direct corrections, narrative corrections, accepted variants, rule
+corrections and preference comparisons. Start every condition from the same
+state; separate changes to retrieval, rule tables and weights. Match reviewer
+time and report the number of unique corrected anchors. Do not alter evaluation
+answers merely to improve a score. Version any genuine reference amendment and
+rescore control and treatment under the same authorized reference.
+
+Partition direct replay, related but uncorrected items and unrelated regression
+items before intervention. Keep names, reviewers and restricted narratives out
+of public traces. Measure direct repair, transfer, regressions, abstention,
+review time and rollback fidelity. Promote only if local reviewers approve and
+predeclared regression limits hold. Test revocation through all derived outputs.
+Deliver: an intervention ledger, before/after comparisons and restoration proof.
+No authorized speaker data means no claim of community validation.
+
+EXPERIMENT 5 — Can someone else actually operate it?
+
+Recruit only by invitation and permission. Start with a technically competent
+operator unfamiliar with the code; separately test a non-programmer reviewer.
+Provide a clean machine, installation bundle, approved reference collection and
+the written guide only. No inherited credentials, developer caches or private
+instructions. Do not coach during the scored attempt. Record requests for help,
+time to first useful search, errors, completion, hardware, storage and cost.
+
+Ask the operator to install offline, ingest a new permitted collection, inspect
+a cited entry, generate tasks, run the verifier, identify an unsupported answer,
+correct a record, restrict another, export and restore on a second clean machine.
+Verify the correction survived, restricted data did not cross the export boundary,
+and the restored system works with the original author unavailable. Training is
+optional. Any required undocumented intervention fails that step. Fix the guide
+or software, then repeat with a fresh operator. Separate staff usability results
+from independent community adoption. Deliver: anonymized failure log, revised
+instructions and an explicit pass/fail matrix. No volunteer means NOT RUN.
+
+===============================================================================
+5. FINAL HANDOFF AND PAPER
+===============================================================================
+
+Working title: From Dictionaries to Verifiable Learning Environments:
+A Reproducible Post-Training Pipeline for Low-Resource Languages.
+
+Question: what can an organization independently construct, verify, change and
+maintain from a limited historical collection without a large modern corpus?
+
+Organize the evidence around the cited graph, family-aware evaluation, mixed
+trajectory SFT, executable linguistic verifiers, cross-pack replication and
+community-controlled corrections. Separate measured results, historical reports,
+proposed capabilities, failed experiments and unanswered questions. Include
+negative results, compute and human costs, uncertainties, contemporary authority
+limits, access conditions and reproducibility instructions. Express the method
+as reusable, not the historical model as authoritative.
+
+Final acceptance requires a documented independent operator test, not merely a
+successful developer demo. The organization must be able to use, limit, export,
+restore or stop the system without depending on our accounts. A decision not to
+train, share, modernize or proceed is valid. Never substitute a model release
+for that decision.
+
+FIRST RETURN TO THE PROJECT OWNER: report the clean-checkout failure, the new
+preflight test and result, the exact approved input still required, the fixture
+command and whether a full rebuild has passed. Do not wait for a 90-day project
+to finish before surfacing a blocker. Do not start by training a larger model.
