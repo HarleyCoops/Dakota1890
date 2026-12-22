@@ -213,6 +213,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model-id", default=os.environ.get("LEXGYM_INFERENCE_MODEL"))
     args = ap.parse_args(argv)
 
+    try:
+        from dotenv import load_dotenv
+        load_dotenv()
+    except ImportError:
+        pass
+    endpoint_url = args.endpoint_url or os.environ.get("LEXGYM_INFERENCE_BASE_URL")
+    model_id = args.model_id or os.environ.get("LEXGYM_INFERENCE_MODEL")
+
     graph_dir = Path(args.graph_dir)
     if not (graph_dir / "dakota_entries.jsonl").is_file():
         print(f"ERROR: {graph_dir / 'dakota_entries.jsonl'} not found. Run build_graph or fixture first.")
@@ -223,13 +231,13 @@ def main(argv: list[str] | None = None) -> int:
         state_dir=Path(args.state_dir),
         host=args.host,
         port=args.port,
-        endpoint_url=args.endpoint_url,
-        model_id=args.model_id,
+        endpoint_url=endpoint_url,
+        model_id=model_id,
     )
     print(f"Dakota 1890 Baseline & Reviewer running at http://{args.host}:{args.port}")
     print(f"  Graph: {graph_dir.resolve()}")
     print(f"  State: {Path(args.state_dir).resolve()}")
-    print(f"  Live inference endpoint: {args.endpoint_url or 'OFFLINE (Level 1 grounded 1890 baseline)'}")
+    print(f"  Live inference endpoint: {endpoint_url or 'OFFLINE (Level 1 grounded 1890 baseline)'}")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

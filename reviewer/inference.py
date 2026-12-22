@@ -398,19 +398,23 @@ class Baseline1890Engine:
         final_text = ""
 
         url = self.endpoint_url.rstrip("/") + "/chat/completions"
-        headers = {"Content-Type": "application/json"}
+        headers = {
+            "Content-Type": "application/json",
+            "User-Agent": "Dakota1890-Reviewer/1.0 (OpenAI-Compatible)",
+        }
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
 
         for _ in range(LOOKUP_BUDGET + 1):
-            payload = json.dumps(
-                {
-                    "model": self.model_id,
-                    "messages": messages,
-                    "temperature": 0.0,
-                    "max_tokens": 128,
-                }
-            ).encode("utf-8")
+            req_body: dict[str, Any] = {
+                "model": self.model_id,
+                "messages": messages,
+                "temperature": 0.0,
+                "max_tokens": 128,
+            }
+            if "tinker.thinkingmachines.dev" in url:
+                req_body["reasoning_effort"] = "none"
+            payload = json.dumps(req_body).encode("utf-8")
             req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
             try:
                 with urllib.request.urlopen(req, timeout=60) as resp:

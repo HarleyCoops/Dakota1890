@@ -39,7 +39,13 @@ from tinker_cookbook.rl.train import KLReferenceConfig
 from .advantages import group_advantages
 from .tinker_env import LexgymDatasetBuilder, pick_renderer_name
 
-SCORING_ARM = {"baseline": "baseline", "a1": "gated", "a2": "gated", "c1": "gated"}
+SCORING_ARM = {
+    "baseline": "baseline",
+    "a1": "gated",
+    "a2": "gated",
+    "c1": "gated",
+    "morph_verified": "morph_verified",
+}
 
 
 def main() -> None:

@@ -25,16 +25,25 @@ from __future__ import annotations
 
 import re
 
-from .orthography import canon, loose, plain
+from .orthography import canon, is_suspect, loose, plain
 
 _THINK = re.compile(r"<think>.*?</think>", re.S)
 _STOP = set("a an the to of as or and in on for with by be is it one any which that at from".split())
 MAX_SPAN_RATIO = 3.0
 
+# Frozen train-only admitted morphological edits (min_count >= 25 on Riggs 1890 training families only).
+# Used ONLY when task["arm"] == "morph_verified" (Experiment 1 Arm G); never promotes licensed forms to gold.
+_FROZEN_TRAIN_MORPH_EDITS: frozenset[tuple[str, str]] = frozenset({
+    ("", "wa"), ("", "ma"), ("", "ya"), ("", "m"), ("", "ni"), ("", "mi"), ("", "uŋ"), ("", "un"),
+    ("y", "md"), ("ki", "we"), ("y", "d"), ("k", "m"), ("ya", "mayan"), ("ki", "ye"),
+})
+_INFLECT_STEM_RE = re.compile(r"Dakota word:\s*([^\s(]+)")
+
 # change when any reward rule changes; traces record the version per arm
 SCORER_VERSIONS = {
     "baseline": "2026-11-10.2",
     "gated": "2026-11-13-gated.1",
+    "morph_verified": "2026-12-21-morph.1",
 }
 # backwards compatibility: the version the baseline composition was at
 SCORER_VERSION = SCORER_VERSIONS["baseline"]
@@ -117,11 +126,52 @@ def _score_syllabify(span: str, task: dict) -> dict:
     return {**led, "raw": 1.0 if exact else 0.6 * led["boundary_f1"] + 0.2 * led["stress_ok"]}
 
 
+def _single_edit(head: str, form: str) -> tuple[str, str]:
+    p = 0
+    while p < min(len(head), len(form)) and head[p] == form[p]:
+        p += 1
+    s = 0
+    while s < min(len(head), len(form)) - p and head[len(head) - 1 - s] == form[len(form) - 1 - s]:
+        s += 1
+    return head[p:len(head) - s], form[p:len(form) - s]
+
+
+def _is_rule_licensed(stem: str, cand: str) -> bool:
+    if not stem or not cand or cand == stem or is_suspect(cand):
+        return False
+    variants = [cand]
+    if cand.endswith("pi") and len(cand) > 3:
+        variants.append(cand[:-2])
+    for g in variants:
+        if g == stem:
+            return True
+        if _single_edit(stem, g) in _FROZEN_TRAIN_MORPH_EDITS:
+            return True
+    return False
+
+
 def _score_set(span: str, task: dict) -> dict:
     pred, gold = _forms(span), {plain(a) for a in task["accepted"]}
     f1 = _set_f1(pred, gold)
     lf1 = _set_f1({loose(p) for p in pred}, {loose(g) for g in gold})
-    return {"exact": float(pred == gold), "set_f1": f1, "loose_f1": lf1, "raw": f1}
+    led: dict[str, float] = {"exact": float(pred == gold), "set_f1": f1, "loose_f1": lf1, "raw": f1}
+    if task.get("arm") == "morph_verified" and task.get("task") == "inflect":
+        rejected = any(is_suspect(p) for p in pred) or not pred
+        led["morph_rejected"] = float(rejected)
+        if rejected:
+            led["morph_licensed"] = 0.0
+            led["raw"] = 0.0
+            return led
+        m = _INFLECT_STEM_RE.search(task.get("prompt") or "")
+        stem = plain(m.group(1)) if m else ""
+        unattested = pred - gold
+        licensed_hits = sum(1 for p in unattested if _is_rule_licensed(stem, p))
+        all_licensed = bool(unattested) and licensed_hits == len(unattested)
+        led["morph_licensed"] = float(all_licensed or (not unattested and bool(pred)))
+        if f1 == 0.0 and all_licensed:
+            # Bounded partial credit (<= 0.25) for rule-licensed unattested inflections; never exact
+            led["raw"] = 0.20
+    return led
 
 
 def _score_choice(span: str, task: dict) -> dict:
@@ -137,8 +187,8 @@ def _score_en_to_dak(span: str, task: dict) -> dict:
     exact = float(cand in gold)
     lmatch = float(loose(cand) in {loose(g) for g in gold})
     near = max((_dice(cand, g) for g in gold), default=0.0)
-    if task.get("arm", "baseline") == "gated":
-        # arm a1/a2/c1: character overlap is a diagnostic, never a reward
+    if task.get("arm", "baseline") in ("gated", "morph_verified"):
+        # arms a1/a2/c1 and Arm G: character overlap is a diagnostic, never a reward
         raw = 1.0 if exact else 0.7 if lmatch else 0.0
     else:
         raw = 1.0 if exact else 0.7 if lmatch else 0.25 * near
