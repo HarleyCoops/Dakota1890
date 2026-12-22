@@ -1,0 +1,18 @@
+{
+  "experiment_id": "exp2_scarcity_curve",
+  "title": "Experiment 2: How little source material is enough?",
+  "status": "FROZEN_EXPLORATORY",
+  "hypothesis": "Nested family-stratified prefixes from 100 to full training entries reveal distinct capability thresholds for Level 0 search, Level 1 retrieval, and Level 2 mixed SFT.",
+  "primary_contrast": "Searchable coverage, task yield, and retrieval/SFT accuracy across nested entry budgets [100, 250, 500, 1000, 2500, 5000, 10000, full].",
+  "data_revision": "riggs1890-vlm-extraction-2026-05-27-336pp",
+  "pack_revision": "riggs1890-pack-v1",
+  "eligibility": "Eligible training families only; held-out families held untouched first",
+  "exclusion_rules": "Never cut a word family; keep tool index strictly inside budget; no entry smuggling",
+  "split_id": "riggs1890-family-10pct-seed42",
+  "seeds": [17, 29, 43],
+  "scorer_version": "2026-11-10.2",
+  "stopping_rule": "Complete CPU phase first ($0); neural SFT/RL points require separate budget approval",
+  "hardware_backend": "CPU-only for coverage/yield phase; optional approved GPU/Tinker for SFT points",
+  "cost_ceiling_usd": 0.0,
+  "requires_owner_approval_before_paid_run": true
+}

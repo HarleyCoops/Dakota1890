@@ -1,0 +1,68 @@
+name: Community Language Compiler Release Gate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run_full_rebuild:
+        description: "Run approved full rebuild gate (requires approved runner & extracted snapshot)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compiler-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-fixture-and-rejection-gate:
+    name: CPU Fixture, Preflight Rejection & Replay Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install minimal CPU dependencies (no paid APIs or GPU)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-cpu.txt
+      - name: Run preflight rejection, reproduction mode, lineage, and release gate tests
+        run: |
+          python -m pytest tests/test_source_manifest.py tests/test_reproduce_modes.py tests/test_lineage.py tests/test_release_gate.py -q -rs
+      - name: Verify double-build deterministic fixture release gate (zero skipped tests)
+        run: |
+          python -m tools.reproduce.release_gate --mode fixture --work-dir /tmp/compiler_fixture_gate
+      - name: Verify pinned generated Hub dataset replay digests
+        run: |
+          python -m tools.reproduce replay --work-dir /tmp/compiler_replay_gate
+
+  approved-full-rebuild-gate:
+    name: Approved Full Rebuild Gate (Manual / Custodian Runner)
+    if: github.event_name == 'workflow_dispatch' && inputs.run_full_rebuild == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install minimal CPU dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-cpu.txt
+      - name: Run full rebuild gate if APPROVED_EXTRACTED_DIR is configured
+        env:
+          APPROVED_EXTRACTED_DIR: ${{ vars.APPROVED_EXTRACTED_DIR }}
+        run: |
+          if [ -z "$APPROVED_EXTRACTED_DIR" ] || [ ! -d "$APPROVED_EXTRACTED_DIR" ]; then
+            echo "BLOCKED: APPROVED_EXTRACTED_DIR not supplied on runner. Keep private inputs out of public CI caches."
+            exit 1
+          fi
+          python -m tools.reproduce.release_gate \
+            --mode rebuild \
+            --extracted "$APPROVED_EXTRACTED_DIR" \
+            --manifest lexgym/manifests/riggs1890_manifest.json \
+            --work-dir /tmp/compiler_full_rebuild_gate

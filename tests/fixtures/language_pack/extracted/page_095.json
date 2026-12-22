@@ -1,0 +1,149 @@
+{
+  "page_metadata": {
+    "columns": 2,
+    "page_number": 95
+  },
+  "entries": [
+    {
+      "entry_id": "fix_p095_e001",
+      "headword": "a-ba'-hda",
+      "part_of_speech": "v. a.",
+      "definition_primary": "to shave off with a knife",
+      "inflected_forms": [
+        "awabahda",
+        "abayahda"
+      ],
+      "derived_from": null,
+      "see_also": [],
+      "page_number": 95,
+      "source_image": "fixture_riggs_0095.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p095_e002",
+      "headword": "a-ba'-hda-hda",
+      "part_of_speech": "v. red.",
+      "definition_primary": "to shave off repeatedly",
+      "inflected_forms": [],
+      "derived_from": "abahda",
+      "see_also": [],
+      "page_number": 95,
+      "source_image": "fixture_riggs_0095.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p095_e003",
+      "headword": "a-ska'",
+      "part_of_speech": "v. n.",
+      "definition_primary": "to become white on",
+      "inflected_forms": [
+        "awaska"
+      ],
+      "derived_from": "ska",
+      "see_also": [],
+      "page_number": 95,
+      "source_image": "fixture_riggs_0095.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p095_e004",
+      "headword": "ćaŋ",
+      "part_of_speech": "n.",
+      "definition_primary": "a tree; wood",
+      "inflected_forms": [],
+      "derived_from": null,
+      "see_also": [],
+      "page_number": 95,
+      "source_image": "fixture_riggs_0095.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p095_e005",
+      "headword": "ćaŋ-ka'-ḣu",
+      "part_of_speech": "n.",
+      "definition_primary": "the back; backbone",
+      "inflected_forms": [],
+      "derived_from": "ćaŋ",
+      "see_also": [],
+      "page_number": 95,
+      "source_image": "fixture_riggs_0095.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p095_e006",
+      "headword": "e-ḣpe'-ya",
+      "part_of_speech": "v. a.",
+      "definition_primary": "to throw away, abandon",
+      "inflected_forms": [
+        "eḣpewaya"
+      ],
+      "derived_from": null,
+      "see_also": [],
+      "page_number": 95,
+      "source_image": "fixture_riggs_0095.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p095_e007",
+      "headword": "ma-ka'",
+      "part_of_speech": "n.",
+      "definition_primary": "the earth, ground",
+      "inflected_forms": [
+        "mamaka"
+      ],
+      "derived_from": null,
+      "see_also": [],
+      "page_number": 95,
+      "source_image": "fixture_riggs_0095.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p095_e008",
+      "headword": "ma-ka'-ta",
+      "part_of_speech": "adv.",
+      "definition_primary": "at or on the ground",
+      "inflected_forms": [],
+      "derived_from": "maka",
+      "see_also": [],
+      "page_number": 95,
+      "source_image": "fixture_riggs_0095.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p095_e009",
+      "headword": "ma-to'",
+      "part_of_speech": "n.",
+      "definition_primary": "the gray or polar bear",
+      "inflected_forms": [],
+      "derived_from": null,
+      "see_also": [],
+      "page_number": 95,
+      "source_image": "fixture_riggs_0095.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p095_e010",
+      "headword": "mi-ni'",
+      "part_of_speech": "n.",
+      "definition_primary": "water",
+      "inflected_forms": [],
+      "derived_from": null,
+      "see_also": [],
+      "page_number": 95,
+      "source_image": "fixture_riggs_0095.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p095_e011",
+      "headword": "mi-ni'-ska",
+      "part_of_speech": "n.",
+      "definition_primary": "clear water",
+      "inflected_forms": [],
+      "derived_from": "mini",
+      "see_also": [],
+      "page_number": 95,
+      "source_image": "fixture_riggs_0095.jpg",
+      "confidence": 0.99
+    }
+  ]
+}

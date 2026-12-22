@@ -132,17 +132,23 @@ def generate(graph_dir: Path, out_dir: Path, seed: int = 42, recall_n: int = 300
     out_dir.mkdir(parents=True, exist_ok=True)
     files = {"rl_train": rl_train, "eval_heldout_rule": heldout, "eval_recall": recall, "sft_train": sft}
     for name, data in files.items():
-        with (out_dir / f"{name}.jsonl").open("w", encoding="utf-8") as h:
+        with (out_dir / f"{name}.jsonl").open("w", encoding="utf-8", newline="\n") as h:
             for r in data:
                 h.write(json.dumps(r, ensure_ascii=False) + "\n")
     lookup_index = {p: [format_entry(e) for e in es] for p, es in by_plain.items()}
-    (out_dir / "lookup_index.json").write_text(json.dumps(lookup_index, ensure_ascii=False), encoding="utf-8")
+    (out_dir / "lookup_index.json").write_text(json.dumps(lookup_index, ensure_ascii=False), encoding="utf-8", newline="\n")
+    # Training-time tool index strictly excludes held-out families; open-book eval uses lookup_index.json
+    heldout_plains = {e["plain"] for e in dakota if e.get("split") == "heldout"}
+    lookup_index_train = {p: entries for p, entries in lookup_index.items() if p not in heldout_plains}
+    (out_dir / "lookup_index_train.json").write_text(
+        json.dumps(lookup_index_train, ensure_ascii=False), encoding="utf-8", newline="\n"
+    )
     report = {name: dict(sorted(collections.Counter(r["task"] for r in data).items()), total=len(data))
               for name, data in files.items()}
     report["english_rows_dropped_for_heldout_forms"] = dropped_english
     train_fams = {r["info"].get("family") for r in rl_train} - {None}
     report["family_overlap_train_vs_heldout"] = len(train_fams & {r["info"]["family"] for r in heldout})
-    (out_dir / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    (out_dir / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8", newline="\n")
     return report
 
 

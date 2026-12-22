@@ -1,5 +1,6 @@
 """Offline tests for lexgym: orthography, scoring, hack probes, split leakage."""
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -7,7 +8,7 @@ import pytest
 from lexgym.orthography import canon, is_suspect, parse_headword, plain
 from lexgym.scoring import extract_answer, score
 
-TASKS = Path("data/lexgym_tasks")
+TASKS = Path(os.environ.get("LEXGYM_TASKS_DIR", "data/lexgym_tasks"))
 
 
 def _task(kind, answer, accepted=None, **info):

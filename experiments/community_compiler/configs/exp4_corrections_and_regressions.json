@@ -1,0 +1,18 @@
+{
+  "experiment_id": "exp4_corrections_and_regressions",
+  "title": "Experiment 4: Which corrections generalize and which cause regressions?",
+  "status": "FROZEN_EXPLORATORY",
+  "hypothesis": "Isolating failures via local retrieval patches, accepted-variant tables, or rule updates repairs direct targets with lower regression risk and full revocation fidelity compared to unguarded weight edits.",
+  "primary_contrast": "Direct repair, related-item transfer, unrelated regression, and revocation fidelity across retrieval/variant/rule patches vs unchanged control.",
+  "data_revision": "fixture-authorized-only-until-community-consent",
+  "pack_revision": "riggs1890-pack-v1",
+  "eligibility": "Authorized benchmark or rights-cleared fixture only; no unapproved speaker records",
+  "exclusion_rules": "Never alter evaluation references to inflate scores; keep names and restricted narratives out of public traces",
+  "split_id": "partition-direct-related-unrelated-before-intervention",
+  "seeds": [17, 29, 43],
+  "scorer_version": "2026-11-10.2",
+  "stopping_rule": "Block promotion if regression limits fail or revocation leaks across export/restore",
+  "hardware_backend": "CPU-only for retrieval/rule patches; optional approved GPU for weight intervention arm",
+  "cost_ceiling_usd": 0.0,
+  "requires_owner_approval_before_paid_run": true
+}

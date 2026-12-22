@@ -10,13 +10,20 @@ from __future__ import annotations
 
 import argparse
 import collections
-import glob
 import hashlib
 import json
 import re
+import shutil
+import tempfile
 from pathlib import Path
 
 from .orthography import canon, is_suspect, loose, parse_headword, plain
+from .source_manifest import (
+    DEFAULT_RIGGS_MANIFEST,
+    SourceManifestError,
+    preflight_extracted_dir,
+    promote_staged_dir,
+)
 
 ENGLISH_HINT = re.compile(
     r"\b(the|to|of|and|or|as|is|he|she|it|they|i|we|you|with|for|not|one|that|this|see|from|in|on|a|an|be|by|at)\b"
@@ -72,16 +79,30 @@ class _UnionFind:
             self.p[max(ra, rb)] = min(ra, rb)
 
 
-def build(extracted_dir: Path, out_dir: Path, english_start_page: int) -> dict:
-    raw = []
-    for f in sorted(glob.glob(str(extracted_dir / "page_*.json"))):
-        page = int(re.search(r"page_(\d+)", f).group(1))
-        data = json.loads(Path(f).read_text(encoding="utf-8-sig"))
-        raw += [(page, e) for e in data.get("entries", []) if isinstance(e, dict) and e.get("headword")]
+def build(
+    extracted_dir: Path,
+    out_dir: Path,
+    english_start_page: int | None = 371,
+    manifest_path: str | Path | dict | None = None,
+) -> dict:
+    resolved_manifest = DEFAULT_RIGGS_MANIFEST if manifest_path is None else manifest_path
+    preflight = preflight_extracted_dir(extracted_dir, resolved_manifest)
+
+    cov_start = preflight.manifest.get("expected_coverage", {}).get("english_start_page")
+    if cov_start is not None and english_start_page is not None and english_start_page != cov_start:
+        raise SourceManifestError(
+            f"english_start_page={english_start_page} conflicts with manifest english_start_page={cov_start}"
+        )
+    effective_english_start = cov_start if cov_start is not None else english_start_page
+
+    raw: list[tuple[int, str, dict]] = []
+    for vpage in preflight.pages:
+        for e in vpage.entries:
+            raw.append((vpage.page_id, vpage.direction, e))
 
     stats = collections.Counter(raw_entries=len(raw))
     dakota, english = [], []
-    for page, e in raw:
+    for page, direction, e in raw:
         base = {
             "entry_id": e.get("entry_id"),
             "page": page,
@@ -89,7 +110,15 @@ def build(extracted_dir: Path, out_dir: Path, english_start_page: int) -> dict:
             "confidence": e.get("confidence"),
             "pos": POS_MAP.get((e.get("part_of_speech") or "").strip(), (e.get("part_of_speech") or "").strip()) or None,
         }
-        if page >= english_start_page:
+        is_english_side = (
+            direction == "gloss_to_indigenous"
+            or (
+                preflight.bidirectional
+                and effective_english_start is not None
+                and page >= effective_english_start
+            )
+        )
+        if is_english_side:
             forms = _english_equivalents(e.get("definition_primary") or "")
             english.append({**base, "english": canon(e["headword"]).replace("'", ""), "headword_raw": e["headword"],
                             "definition_raw": e.get("definition_primary"), "dakota_forms": forms})
@@ -164,11 +193,11 @@ def build(extracted_dir: Path, out_dir: Path, english_start_page: int) -> dict:
     for r in dakota:
         r["attested_in_english_half"] = attested.get(r["plain"], 0)
 
-    out_dir.mkdir(parents=True, exist_ok=True)
-    for name, rows in (("dakota_entries", dakota), ("english_entries", english), ("edges", edges)):
-        with (out_dir / f"{name}.jsonl").open("w", encoding="utf-8") as h:
-            for r in rows:
-                h.write(json.dumps(r, ensure_ascii=False) + "\n")
+    if preflight.bidirectional and not english:
+        raise SourceManifestError(
+            f"Bidirectional manifest {preflight.source_id!r} produced zero reverse-section entries"
+        )
+
     stats.update(
         families=len(family_size),
         families_multi=sum(1 for v in family_size.values() if v > 1),
@@ -177,10 +206,46 @@ def build(extracted_dir: Path, out_dir: Path, english_start_page: int) -> dict:
         dakota_with_gloss=sum(bool(r["gloss"]) for r in dakota),
         dakota_with_inflected=sum(bool(r["inflected_forms"]) for r in dakota),
         dakota_attested_twice=sum(r["attested_in_english_half"] > 0 for r in dakota),
-        english_start_page=english_start_page,
     )
+    if effective_english_start is not None:
+        stats["english_start_page"] = effective_english_start
     report = dict(sorted(stats.items()))
-    (out_dir / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+    # Stage outputs to a fresh temporary directory on the same parent filesystem,
+    # validate completion, then atomically promote so no partial or stale output can exist.
+    out_dir = Path(out_dir)
+    out_dir.parent.mkdir(parents=True, exist_ok=True)
+    staging_dir = Path(tempfile.mkdtemp(prefix=f".{out_dir.name}_staging_", dir=str(out_dir.parent)))
+    try:
+        for name, rows in (("dakota_entries", dakota), ("english_entries", english), ("edges", edges)):
+            with (staging_dir / f"{name}.jsonl").open("w", encoding="utf-8", newline="\n") as h:
+                for r in rows:
+                    h.write(json.dumps(r, ensure_ascii=False) + "\n")
+        (staging_dir / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8", newline="\n")
+        (staging_dir / "_build_success.json").write_text(
+            json.dumps(
+                {
+                    "status": "ok",
+                    "source_id": preflight.source_id,
+                    "edition": preflight.edition,
+                    "approved_input_revision": preflight.approved_input_revision,
+                    "bidirectional": preflight.bidirectional,
+                    "validated_files": len(preflight.pages),
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        promote_staged_dir(
+            staging_dir,
+            out_dir,
+            ["dakota_entries.jsonl", "english_entries.jsonl", "edges.jsonl", "report.json", "_build_success.json"],
+        )
+    finally:
+        if staging_dir.exists():
+            shutil.rmtree(staging_dir, ignore_errors=True)
     return report
 
 
@@ -188,10 +253,15 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--extracted", default="data/extracted")
     ap.add_argument("--out", default="data/lexicon_graph")
+    ap.add_argument(
+        "--manifest",
+        default=str(DEFAULT_RIGGS_MANIFEST),
+        help="Path to trusted versioned source manifest JSON.",
+    )
     ap.add_argument("--english-start-page", type=int, default=371,
                     help="First scan page of the English-Dakota half (Riggs 1890: 371).")
     a = ap.parse_args()
-    print(json.dumps(build(Path(a.extracted), Path(a.out), a.english_start_page), indent=2))
+    print(json.dumps(build(Path(a.extracted), Path(a.out), a.english_start_page, manifest_path=Path(a.manifest)), indent=2))
 
 
 if __name__ == "__main__":

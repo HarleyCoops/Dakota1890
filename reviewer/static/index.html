@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dakota 1890 Baseline & Community Reviewer</title>
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --panel: #ffffff;
+      --ink: #1e2426;
+      --muted: #5a6468;
+      --accent: #0f5c6e;
+      --accent-soft: #e6f2f4;
+      --warn: #8a4b08;
+      --warn-bg: #fef6e7;
+      --danger: #942222;
+      --danger-bg: #fdeeee;
+      --ok: #1b6b3a;
+      --ok-bg: #ebf7ef;
+      --border: #dad4c8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: var(--sans); color: var(--ink); background: var(--bg);
+      line-height: 1.5;
+    }
+    header {
+      background: #17353d; color: #f6f3ec; padding: 1.1rem 1.5rem;
+      border-bottom: 3px solid #9a6b32;
+    }
+    header h1 { margin: 0 0 0.25rem; font-size: 1.35rem; font-weight: 700; }
+    header p { margin: 0; font-size: 0.9rem; color: #d6e2e4; max-width: 72rem; }
+    .status-bar {
+      display: flex; flex-wrap: wrap; gap: 0.75rem; padding: 0.65rem 1.5rem;
+      background: #ece6da; border-bottom: 1px solid var(--border); font-size: 0.85rem;
+    }
+    .pill {
+      display: inline-block; padding: 0.18rem 0.6rem; border-radius: 999px;
+      background: var(--panel); border: 1px solid var(--border); font-weight: 600;
+    }
+    .pill.ok { background: var(--ok-bg); color: var(--ok); border-color: #b7dfc5; }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); border-color: #ecd19e; }
+    .pill.danger { background: var(--danger-bg); color: var(--danger); border-color: #e8b5b5; }
+    main {
+      max-width: 1280px; margin: 1.25rem auto; padding: 0 1.25rem 3rem;
+      display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.25rem;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 1.15rem 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h2 {
+      margin: 0 0 0.75rem; font-size: 1.08rem; border-bottom: 1px solid var(--border);
+      padding-bottom: 0.45rem; color: #17353d;
+    }
+    label { display: block; font-size: 0.84rem; font-weight: 600; margin: 0.6rem 0 0.22rem; color: var(--muted); }
+    input[type=text], select, textarea {
+      width: 100%; padding: 0.52rem 0.65rem; border: 1px solid #bfb8aa; border-radius: 6px;
+      font-family: inherit; font-size: 0.95rem; background: #fff;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    .row { display: flex; gap: 0.6rem; align-items: center; }
+    .row > * { flex: 1; }
+    .keypad { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.45rem 0 0.65rem; }
+    .keypad button {
+      padding: 0.25rem 0.55rem; border: 1px solid var(--border); background: #f8f6f0;
+      border-radius: 5px; cursor: pointer; font-size: 0.95rem; font-family: var(--mono);
+    }
+    .keypad button:hover { background: var(--accent-soft); border-color: var(--accent); }
+    .btn {
+      display: inline-block; padding: 0.52rem 0.95rem; border-radius: 6px; border: 1px solid transparent;
+      cursor: pointer; font-weight: 600; font-size: 0.9rem; margin-top: 0.55rem;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #0b4654; }
+    .btn-secondary { background: #eef1f2; color: var(--ink); border-color: var(--border); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .result-box {
+      margin-top: 0.85rem; padding: 0.85rem; border-radius: 8px;
+      background: #faf9f6; border: 1px solid var(--border);
+    }
+    .answer-big { font-size: 1.25rem; font-weight: 700; color: #17353d; margin: 0.2rem 0 0.5rem; }
+    .cite {
+      font-size: 0.84rem; padding: 0.45rem 0.6rem; margin-top: 0.45rem;
+      background: #fff; border-left: 3px solid var(--accent); border-radius: 4px;
+    }
+    .hit-item {
+      padding: 0.55rem 0.65rem; border: 1px solid var(--border); border-radius: 6px;
+      margin-top: 0.45rem; cursor: pointer; background: #fff;
+    }
+    .hit-item:hover { background: var(--accent-soft); border-color: var(--accent); }
+    .mono { font-family: var(--mono); font-size: 0.84rem; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .notice {
+      background: var(--warn-bg); border: 1px solid #ecd19e; color: var(--warn);
+      padding: 0.6rem 0.75rem; border-radius: 6px; font-size: 0.84rem; margin-bottom: 0.75rem;
+    }
+    .checks { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.4rem; font-size: 0.85rem; }
+    .checks label { display: inline-flex; align-items: center; gap: 0.3rem; margin: 0; font-weight: 500; color: var(--ink); }
+    .review-item {
+      padding: 0.5rem 0.65rem; border: 1px solid var(--border); border-radius: 6px;
+      margin-top: 0.45rem; background: #fdfcf9; font-size: 0.86rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Dakota 1890 Baseline Model &amp; Community Reviewer</h1>
+    <p id="attribution">Historical baseline attributed to Stephen R. Riggs, A Dakota-English Dictionary (1890). Historical evidence is not a statement about contemporary usage; living Dakota speakers are the sole authorities on their language.</p>
+  </header>
+  <div class="status-bar" id="statusBar">
+    <span class="pill">Loading status...</span>
+  </div>
+
+  <main>
+    <!-- LEFT COLUMN: 1890s Baseline Inference + Morphology Verifier -->
+    <section class="card">
+      <h2>1. 1890s Baseline Inference (Grounded + Optional Live Model)</h2>
+      <div class="notice">
+        Offline <strong>Level 1 Baseline</strong> answers strictly from Riggs (1890) with scan-page citations and abstains when unattested.
+        Enable <strong>Live Model Endpoint</strong> only if a local or Tinker OpenAI-compatible server is configured.
+      </div>
+      <div class="row">
+        <div>
+          <label for="inferTask">Task</label>
+          <select id="inferTask">
+            <option value="gloss">Dakota -&gt; English definition (gloss)</option>
+            <option value="en_to_dak">English -&gt; Dakota two-witness (en_to_dak)</option>
+            <option value="syllabify">Riggs syllabification &amp; accent (syllabify)</option>
+            <option value="pos">Riggs part of speech (pos)</option>
+            <option value="inflect">Printed inflected forms (inflect)</option>
+            <option value="root">Derived-from root word (root)</option>
+            <option value="lookup_gloss">1-hop dictionary lookup (lookup_gloss)</option>
+            <option value="lookup_root_gloss">2-hop root dictionary lookup (lookup_root_gloss)</option>
+          </select>
+        </div>
+        <div style="max-width: 140px;">
+          <label for="inferPos">POS (optional)</label>
+          <input id="inferPos" type="text" placeholder="n. or v. a." />
+        </div>
+      </div>
+
+      <label for="inferQuery">Dakota or English Word</label>
+      <input id="inferQuery" type="text" value="śunka" placeholder="e.g. śunka, aska, abahda, water" />
+      <div class="keypad" id="inferKeypad"></div>
+
+      <div class="checks">
+        <label><input type="checkbox" id="useLiveModel" /> Query live OpenAI-compatible / Tinker model (if configured)</label>
+      </div>
+      <button class="btn btn-primary" onclick="runInfer()">Run 1890s Inference</button>
+      <button class="btn btn-secondary" onclick="quickExample('lookup_root_gloss','aska','')">Try 2-Hop: aska</button>
+      <button class="btn btn-secondary" onclick="quickExample('en_to_dak','water','n.')">Try Reverse: water</button>
+      <button class="btn btn-secondary" onclick="quickExample('gloss','unattestedxyz','')">Try Abstention</button>
+
+      <div id="inferOut" class="result-box" style="display:none;"></div>
+
+      <h2 style="margin-top: 1.5rem;">2. Executable Riggs 1890 Morphology &amp; Spelling Check</h2>
+      <label for="morphForm">Candidate Dakota Form (plain or hyphenated with stress mark)</label>
+      <div class="row">
+        <input id="morphForm" type="text" value="a-ba'-hda" />
+        <button class="btn btn-primary" style="flex:0 0 auto; margin-top:0;" onclick="runMorph()">Check Form</button>
+      </div>
+      <div id="morphOut" class="result-box" style="display:none;"></div>
+    </section>
+
+    <!-- RIGHT COLUMN: Local Cited Dictionary Search + Community Reviewer + Export -->
+    <section class="card">
+      <h2>3. Local Cited Dictionary Search &amp; Reviewer Workflow</h2>
+      <label for="searchBox">Search Dakota headword or English gloss</label>
+      <div class="row">
+        <input id="searchBox" type="text" value="śunka" placeholder="Search Dakota or English..." />
+        <button class="btn btn-primary" style="flex:0 0 auto; margin-top:0;" onclick="runSearch()">Search</button>
+      </div>
+      <div class="keypad" id="searchKeypad"></div>
+      <div id="searchResults"></div>
+
+      <div id="entryDetail" style="display:none; margin-top:1rem;">
+        <h2>4. Inspect &amp; Review Selected Entry</h2>
+        <div id="entrySummary" class="result-box"></div>
+
+        <label for="revReviewer">Reviewer ID / Role</label>
+        <input id="revReviewer" type="text" value="community_reviewer_1" />
+
+        <div class="row">
+          <div>
+            <label for="revAction">Review Action</label>
+            <select id="revAction">
+              <option value="accept">accept</option>
+              <option value="correct">correct</option>
+              <option value="add_variant">add_variant</option>
+              <option value="mark_historical">mark_historical</option>
+              <option value="restrict">restrict (block export &amp; training)</option>
+              <option value="reject">reject</option>
+              <option value="defer">defer</option>
+              <option value="explain">explain</option>
+            </select>
+          </div>
+          <div>
+            <label for="revVariant">Variant Spelling (if add_variant)</label>
+            <input id="revVariant" type="text" placeholder="Optional variant" />
+          </div>
+        </div>
+
+        <label for="revGloss">Proposed Gloss / Correction (optional)</label>
+        <input id="revGloss" type="text" placeholder="Optional contemporary or corrected gloss" />
+
+        <label for="revNarrative">Narrative Note (persisted ONLY if Retain box is checked)</label>
+        <textarea id="revNarrative" placeholder="Optional context or narrative explanation"></textarea>
+
+        <div class="checks">
+          <label><input type="checkbox" id="permDisplay" checked /> Local display</label>
+          <label><input type="checkbox" id="permEval" /> Evaluation</label>
+          <label><input type="checkbox" id="permTrain" /> Training (explicit opt-in)</label>
+          <label><input type="checkbox" id="permExport" /> Export</label>
+          <label><input type="checkbox" id="retainNarrative" /> Retain narrative text</label>
+        </div>
+        <button class="btn btn-primary" onclick="submitReview()">Record Review Decision</button>
+        <button class="btn btn-danger" onclick="withdrawSelected()">Withdraw Entry (Tombstone)</button>
+        <div id="revMsg" class="muted" style="margin-top:0.5rem;"></div>
+
+        <h3 style="margin:1rem 0 0.4rem; font-size:0.95rem;">Review History (Non-Consensus Preserved)</h3>
+        <div id="reviewHistory"></div>
+      </div>
+
+      <h2 style="margin-top:1.5rem;">5. Export Permitted Subset (With Checksums)</h2>
+      <div class="row">
+        <input id="exportName" type="text" value="community_export_v1" />
+        <button class="btn btn-secondary" style="flex:0 0 auto; margin-top:0;" onclick="runExport()">Export Permitted Bundle</button>
+      </div>
+      <div id="exportOut" class="muted" style="margin-top:0.5rem;"></div>
+    </section>
+  </main>
+
+  <script>
+    const DAKOTA_KEYS = ["ć", "ġ", "ḣ", "ŋ", "ś", "ź", "ṭ", "ḳ", "ṗ", "'"];
+    let selectedEntryId = null;
+
+    function buildKeypad(containerId, inputId) {
+      const box = document.getElementById(containerId);
+      DAKOTA_KEYS.forEach(ch => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = ch;
+        b.onclick = () => {
+          const inp = document.getElementById(inputId);
+          inp.value += ch;
+          inp.focus();
+        };
+        box.appendChild(b);
+      });
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+
+    async function loadStatus() {
+      const r = await fetch("/api/status");
+      const d = await r.json();
+      document.getElementById("attribution").textContent = d.attribution;
+      const livePill = d.live_endpoint_configured
+        ? `<span class="pill ok">Live Model: ${esc(d.live_model_id)}</span>`
+        : `<span class="pill warn">Offline Mode: Level 1 Riggs (1890) Grounded Baseline</span>`;
+      document.getElementById("statusBar").innerHTML = `
+        <span class="pill ok">Dakota Entries: ${d.dakota_entries.toLocaleString()}</span>
+        <span class="pill ok">English Entries: ${d.english_entries.toLocaleString()}</span>
+        <span class="pill">Indexed Headwords: ${d.headword_keys.toLocaleString()}</span>
+        ${livePill}
+      `;
+    }
+
+    function quickExample(task, word, pos) {
+      document.getElementById("inferTask").value = task;
+      document.getElementById("inferQuery").value = word;
+      document.getElementById("inferPos").value = pos;
+      runInfer();
+    }
+
+    async function runInfer() {
+      const out = document.getElementById("inferOut");
+      out.style.display = "block";
+      out.innerHTML = `<span class="muted">Running inference...</span>`;
+      const payload = {
+        task: document.getElementById("inferTask").value,
+        query: document.getElementById("inferQuery").value,
+        pos: document.getElementById("inferPos").value,
+        use_live_model: document.getElementById("useLiveModel").checked,
+      };
+      const r = await fetch("/api/infer", {
+        method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload)
+      });
+      const d = await r.json();
+      if (d.error) {
+        out.innerHTML = `<span class="pill danger">${esc(d.error)}</span>`;
+        return;
+      }
+      const badge = d.abstained
+        ? `<span class="pill warn">ABSTAINED (${esc(d.evidence_axis || "UNVERIFIED")})</span>`
+        : `<span class="pill ok">${esc(d.evidence_axis)}</span>`;
+      let html = `<div>${badge} <span class="mono muted">${esc(d.backend)}</span></div>`;
+      if (d.abstained) {
+        html += `<div style="margin-top:0.45rem; color:#8a4b08;"><strong>${esc(d.abstention_reason)}</strong></div>`;
+      } else {
+        html += `<div class="answer-big">ANSWER: ${esc(d.answer)}</div>`;
+      }
+      if (d.corroboration_note) {
+        html += `<div class="muted">${esc(d.corroboration_note)}</div>`;
+      }
+      if (d.verified_against_riggs1890) {
+        html += `<div class="muted">Verifier vs Riggs 1890: reward=${d.verified_against_riggs1890.reward.toFixed(3)}</div>`;
+      }
+      if (d.steps && d.steps.length) {
+        html += `<div style="margin-top:0.5rem;"><strong>Trace Steps:</strong></div>`;
+        d.steps.forEach((st, i) => {
+          html += `<div class="mono" style="margin-top:0.2rem;">${i+1}. ${esc(st.type)} ${esc(st.word || st.query || "")} -> ${esc(st.result || (st.hits + " hit(s)"))}</div>`;
+        });
+      }
+      if (d.citations && d.citations.length) {
+        html += `<div style="margin-top:0.55rem;"><strong>Archival Citations (Raw vs Normalized):</strong></div>`;
+        d.citations.forEach(c => {
+          html += `<div class="cite">
+            <div><strong>Raw:</strong> <span class="mono">${esc(c.headword_raw)}</span> | <strong>Normalized:</strong> <span class="mono">${esc(c.normalized)}</span> | <strong>POS:</strong> ${esc(c.pos || "—")}</div>
+            <div><strong>Gloss:</strong> ${esc(c.gloss || "—")}</div>
+            <div class="muted mono">entry=${esc(c.entry_id)} · scan page ${esc(c.page)} · ${esc(c.source_image)}</div>
+          </div>`;
+        });
+      }
+      out.innerHTML = html;
+    }
+
+    async function runMorph() {
+      const out = document.getElementById("morphOut");
+      out.style.display = "block";
+      const r = await fetch("/api/check-morphology", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ form: document.getElementById("morphForm").value })
+      });
+      const d = await r.json();
+      const cls = d.verdict === "attested" ? "ok" : (d.verdict === "rejected" ? "danger" : "warn");
+      out.innerHTML = `
+        <span class="pill ${cls}">Verdict: ${esc(d.verdict)}</span>
+        <span class="mono">plain=${esc(d.plain)}</span>
+        <pre class="mono" style="white-space:pre-wrap; margin:0.5rem 0 0;">${esc(JSON.stringify(d, null, 2))}</pre>
+      `;
+    }
+
+    async function runSearch() {
+      const q = document.getElementById("searchBox").value;
+      const r = await fetch("/api/search?q=" + encodeURIComponent(q) + "&limit=15");
+      const d = await r.json();
+      const box = document.getElementById("searchResults");
+      if (!d.results.length) {
+        box.innerHTML = `<div class="muted" style="margin-top:0.5rem;">No matching visible entries in Riggs (1890).</div>`;
+        return;
+      }
+      box.innerHTML = d.results.map(e => `
+        <div class="hit-item" onclick="inspectEntry('${esc(e.entry_id)}')">
+          <div><strong>${esc(e.headword_raw)}</strong> <span class="mono muted">(${esc(e.plain)})</span> · ${esc(e.pos || "—")}</div>
+          <div class="muted">${esc(e.gloss || "(no definition)")}</div>
+          <div class="mono muted">page ${esc(e.page)} · ${esc(e.entry_id)} · reviews: ${e.review_count}</div>
+        </div>
+      `).join("");
+    }
+
+    async function inspectEntry(eid) {
+      selectedEntryId = eid;
+      const r = await fetch("/api/entry/" + encodeURIComponent(eid));
+      const d = await r.json();
+      if (d.error) return;
+      document.getElementById("entryDetail").style.display = "block";
+      const e = d.entry;
+      document.getElementById("entrySummary").innerHTML = `
+        <div><strong>Archival Transcription:</strong> <span class="mono">${esc(e.headword_raw)}</span></div>
+        <div><strong>Normalized Form:</strong> <span class="mono">${esc(e.headword || "—")}</span> (plain: <span class="mono">${esc(e.plain)}</span>)</div>
+        <div><strong>Riggs Gloss:</strong> ${esc(e.gloss || "—")}</div>
+        <div><strong>Inflected Forms:</strong> <span class="mono">${esc((e.inflected_forms || []).join(", ") || "—")}</span></div>
+        <div><strong>Derived From:</strong> <span class="mono">${esc((e.derived_from || []).join(", ") || "—")}</span></div>
+        <div class="mono muted">entry=${esc(e.entry_id)} · page ${esc(e.page)} · ${esc(e.source_image)} · family=${esc(e.family)} · split=${esc(e.split)}</div>
+        ${d.has_conflicting_reviews ? '<div style="margin-top:0.4rem;"><span class="pill warn">Multiple distinct review decisions recorded (non-consensus preserved)</span></div>' : ''}
+      `;
+      const hist = document.getElementById("reviewHistory");
+      if (!d.reviews.length) {
+        hist.innerHTML = `<div class="muted">No review decisions recorded yet.</div>`;
+      } else {
+        hist.innerHTML = d.reviews.map(rv => `
+          <div class="review-item">
+            <div><span class="pill">${esc(rv.action)}</span> <strong>${esc(rv.reviewer_id)}</strong> <span class="mono muted">${esc(rv.timestamp_utc)}</span></div>
+            ${rv.proposed_gloss ? `<div>Proposed gloss: ${esc(rv.proposed_gloss)}</div>` : ""}
+            ${rv.variant_form ? `<div>Variant: <span class="mono">${esc(rv.variant_form)}</span></div>` : ""}
+            ${rv.narrative_correction ? `<div>Narrative: ${esc(rv.narrative_correction)}</div>` : ""}
+            <div class="mono muted">permissions: ${esc(JSON.stringify(rv.downstream_permissions))} · narrative_stored=${rv.narrative_stored}</div>
+          </div>
+        `).join("");
+      }
+    }
+
+    async function submitReview() {
+      if (!selectedEntryId) return;
+      const payload = {
+        entry_id: selectedEntryId,
+        action: document.getElementById("revAction").value,
+        reviewer_id: document.getElementById("revReviewer").value,
+        proposed_gloss: document.getElementById("revGloss").value || null,
+        variant_form: document.getElementById("revVariant").value || null,
+        narrative_correction: document.getElementById("revNarrative").value || null,
+        retain_narrative: document.getElementById("retainNarrative").checked,
+        downstream_permissions: {
+          local_display: document.getElementById("permDisplay").checked,
+          evaluation: document.getElementById("permEval").checked,
+          training: document.getElementById("permTrain").checked,
+          export: document.getElementById("permExport").checked,
+        },
+      };
+      const r = await fetch("/api/review", {
+        method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload)
+      });
+      const d = await r.json();
+      document.getElementById("revMsg").textContent = d.error ? ("Error: " + d.error) : ("Saved review " + d.review_id);
+      if (!d.error) {
+        inspectEntry(selectedEntryId);
+        runSearch();
+      }
+    }
+
+    async function withdrawSelected() {
+      if (!selectedEntryId) return;
+      const r = await fetch("/api/withdraw", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          entry_id: selectedEntryId,
+          reviewer_id: document.getElementById("revReviewer").value || "custodian",
+          reason: "Withdrawn via local reviewer UI"
+        })
+      });
+      const d = await r.json();
+      document.getElementById("revMsg").textContent = d.honesty_notice || d.error || "Withdrawn.";
+      document.getElementById("entryDetail").style.display = "none";
+      selectedEntryId = null;
+      runSearch();
+    }
+
+    async function runExport() {
+      const r = await fetch("/api/export", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ export_name: document.getElementById("exportName").value })
+      });
+      const d = await r.json();
+      document.getElementById("exportOut").innerHTML = d.error
+        ? `<span class="pill danger">${esc(d.error)}</span>`
+        : `<span class="pill ok">Exported ${d.manifest.permitted_entries_count} permitted entries (excluded ${d.manifest.restricted_excluded_count} restricted, ${d.manifest.withdrawn_excluded_count} withdrawn) to <span class="mono">${esc(d.export_dir)}</span></span>`;
+    }
+
+    buildKeypad("inferKeypad", "inferQuery");
+    buildKeypad("searchKeypad", "searchBox");
+    loadStatus();
+    runSearch();
+    runInfer();
+  </script>
+</body>
+</html>

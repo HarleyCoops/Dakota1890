@@ -1,0 +1,36 @@
+{
+  "experiment_id": "exp1_rl_beyond_sft",
+  "title": "Experiment 1: What does RL add beyond supervised trajectories?",
+  "status": "FROZEN_EXPLORATORY",
+  "hypothesis": "Mixed SFT preserves lookup behavior relative to word-only SFT; post-SFT GRPO may improve unseen structural accuracy beyond mixed SFT alone; executable morphology verification may improve inflection without hurting recall.",
+  "primary_contrast": "Arm F (Standard GRPO from C) minus Arm C (Mixed SFT) on closed-book unseen-family macro exact match.",
+  "secondary_contrasts": [
+    "C minus B on two-hop retrieval",
+    "E minus B on lookup recovery",
+    "D minus A on lexical exact vs composite reward",
+    "G minus F on inflection exact match",
+    "F minus continued-mixed-SFT control at matched incremental compute"
+  ],
+  "arms": {
+    "A": "Base pinned model (Qwen3.5-4B), no training",
+    "B": "Word-only SFT",
+    "C": "Mixed SFT (word + replayed lookup trajectories), matched token budget to B",
+    "D": "Cold GRPO from A",
+    "E": "Standard GRPO from exact B checkpoint per seed",
+    "F": "Standard GRPO from exact C checkpoint per seed",
+    "G": "GRPO from exact C checkpoint with executable morphology verifier enabled"
+  },
+  "data_revision": "riggs1890-vlm-extraction-2026-05-27-336pp",
+  "pack_revision": "riggs1890-pack-v1",
+  "eligibility": "Approved Riggs 1890 336-page extraction passing source_manifest preflight",
+  "exclusion_rules": "Suspect headwords excluded from gold; held-out families excluded from train lookup index",
+  "split_id": "riggs1890-family-10pct-seed42",
+  "seeds": [17, 29, 43],
+  "base_model": "Qwen/Qwen3.5-4B",
+  "lora_rank": 32,
+  "scorer_version": "2026-11-10.2",
+  "stopping_rule": "Stop immediately on policy failure, leakage violation, invalid scorer, or budget ceiling",
+  "hardware_backend": "Tinker (requires explicit owner approval before any spend)",
+  "cost_ceiling_usd": 0.0,
+  "requires_owner_approval_before_paid_run": true
+}

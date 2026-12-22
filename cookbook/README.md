@@ -77,10 +77,11 @@ design: they ask about words that were in training, so they measure memory.
 ## Step 2: add solved lookup conversations to the training file
 
 The first training file had 56,120 rows of one question and one answer. Training on it taught the model to answer at
-once in every case. The fix is to put the tool in the training data.
+once in every case. The fix is to put the tool in the training data. Run as a module from the repository root (see
+[`../docs/reproduction.md`](../docs/reproduction.md) for `fixture`, `replay`, and `rebuild` modes):
 
-```
-python cookbook/build_mixed_sft.py --one-hop 3000
+```bash
+python -m cookbook.build_mixed_sft --one-hop 3000 --seed 0
 ```
 
 The builder writes each lookup task as a solved conversation. It needs no teacher model, because the lookup index

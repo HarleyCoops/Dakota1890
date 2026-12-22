@@ -1,0 +1,18 @@
+{
+  "experiment_id": "exp5_independent_operator_handoff",
+  "title": "Experiment 5: Can someone else actually operate it?",
+  "status": "FROZEN_EXPLORATORY",
+  "hypothesis": "An unfamiliar operator and a non-programmer reviewer can install offline, search, inspect citations, correct, restrict, export, and restore on a clean second machine using only the written guide and zero inherited accounts.",
+  "primary_contrast": "Step completion matrix, time to first useful search, undocumented intervention count, and export/restore/withdrawal fidelity.",
+  "data_revision": "approved-reference-collection-or-rights-cleared-fixture",
+  "pack_revision": "community-compiler-bundle-v1",
+  "eligibility": "Invited, consenting volunteers only; NOT RUN if no volunteer is recruited",
+  "exclusion_rules": "Zero developer coaching during scored attempt; zero inherited credentials or private caches",
+  "split_id": "operator-protocol-v1",
+  "seeds": [17],
+  "scorer_version": "2026-11-10.2",
+  "stopping_rule": "Any undocumented manual intervention fails that step; fix software/guide and retest with fresh operator",
+  "hardware_backend": "Clean offline CPU machine",
+  "cost_ceiling_usd": 0.0,
+  "requires_owner_approval_before_paid_run": false
+}

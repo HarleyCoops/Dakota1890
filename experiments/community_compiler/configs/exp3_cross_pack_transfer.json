@@ -1,0 +1,18 @@
+{
+  "experiment_id": "exp3_cross_pack_transfer",
+  "title": "Experiment 3: Does the compiler transfer across languages and formats?",
+  "status": "FROZEN_EXPLORATORY",
+  "hypothesis": "The frozen LanguagePack contract compiles Riggs 1890, Watkins 1865 (Cree), and sparse comparative tables (Tolmie & Dawson 1884 format) with zero shared-core language branches and explicit N/A reporting.",
+  "primary_contrast": "Shared-core diff, pack-only code, gold verification rate, and task coverage across Riggs 1890, Watkins 1865, and ComparativeTable packs.",
+  "data_revision": "riggs1890-fixture-v1 + watkins1865-fixture-v1 + dawson1884-fixture-v1",
+  "pack_revision": "contracts-v1",
+  "eligibility": "Rights-cleared fixtures for format proof; approved full extractions for full language validation",
+  "exclusion_rules": "Never merge distinct varieties or invent reverse witnesses for one-way sparse tables",
+  "split_id": "pack-family-10pct-seed42",
+  "seeds": [17, 29, 43],
+  "scorer_version": "2026-11-10.2",
+  "stopping_rule": "Any required shared-core edit is logged as a finding, interface revised, frozen, and all packs rerun",
+  "hardware_backend": "CPU-only",
+  "cost_ceiling_usd": 0.0,
+  "requires_owner_approval_before_paid_run": false
+}

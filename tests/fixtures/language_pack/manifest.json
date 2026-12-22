@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "manifest_id": "fixture-riggs1890-language-pack-v1",
+  "source_id": "riggs1890_fixture",
+  "edition": "Stephen R. Riggs (1890) Public-Domain Rights-Cleared Offline Test Fixture (31 entries)",
+  "approved_input_revision": "fixture-1890-pd-v1",
+  "rights_status": "Public domain (1890); packaged exclusively for offline deterministic pipeline testing",
+  "permitted_processing": [
+    "local_display",
+    "evaluation",
+    "training",
+    "retention",
+    "export"
+  ],
+  "sections": [
+    {
+      "section_id": "dakota_to_english",
+      "direction": "indigenous_to_gloss",
+      "start_page": 95,
+      "end_page": 96
+    },
+    {
+      "section_id": "english_to_dakota",
+      "direction": "gloss_to_indigenous",
+      "start_page": 371,
+      "end_page": 371
+    }
+  ],
+  "expected_coverage": {
+    "total_files": 3,
+    "page_ids": [
+      95,
+      96,
+      371
+    ],
+    "sections_required": [
+      "dakota_to_english",
+      "english_to_dakota"
+    ],
+    "bidirectional": true,
+    "english_start_page": 371,
+    "expected_raw_entries": 31
+  },
+  "files": [
+    {
+      "file_id": "fixture_riggs1890_page_095",
+      "relative_path": "page_095.json",
+      "page_id": 95,
+      "section_id": "dakota_to_english",
+      "direction": "indigenous_to_gloss",
+      "sha256": "a2f36bea2fd976282f3b87e764d4bb21663534a6842f8c33f85de9f43a52522e",
+      "sha256_lf": "a2f36bea2fd976282f3b87e764d4bb21663534a6842f8c33f85de9f43a52522e",
+      "entry_count": 11
+    },
+    {
+      "file_id": "fixture_riggs1890_page_096",
+      "relative_path": "page_096.json",
+      "page_id": 96,
+      "section_id": "dakota_to_english",
+      "direction": "indigenous_to_gloss",
+      "sha256": "baaf7510825de2a21d749acb0b20fcc3ae50d789779877cca488b34c59a48fe5",
+      "sha256_lf": "baaf7510825de2a21d749acb0b20fcc3ae50d789779877cca488b34c59a48fe5",
+      "entry_count": 11
+    },
+    {
+      "file_id": "fixture_riggs1890_page_371",
+      "relative_path": "page_371.json",
+      "page_id": 371,
+      "section_id": "english_to_dakota",
+      "direction": "gloss_to_indigenous",
+      "sha256": "2c12aee967ed7675e3c9482138fbb729e7e6489a4994f76822920461d4fdeee9",
+      "sha256_lf": "2c12aee967ed7675e3c9482138fbb729e7e6489a4994f76822920461d4fdeee9",
+      "entry_count": 9
+    }
+  ]
+}

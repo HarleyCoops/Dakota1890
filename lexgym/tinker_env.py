@@ -258,7 +258,9 @@ class LexgymDatasetBuilder(RLDatasetBuilder):
         name = pick_renderer_name(self.model_name, self.renderer_name)
         renderer = renderers.get_renderer(name, tokenizer=get_tokenizer(self.model_name))
         d = Path(self.task_dir)
-        index = LexiconIndex(d / "lookup_index.json")
+        eval_index = LexiconIndex(d / "lookup_index.json")
+        train_idx_path = d / "lookup_index_train.json"
+        train_index = LexiconIndex(train_idx_path) if train_idx_path.is_file() else eval_index
         train = load_tasks(d / "rl_train.jsonl", self.train_tasks, self.train_limit_per_task, self.seed, self.arm)
         evals = (load_tasks(d / "eval_heldout_rule.jsonl", None, self.eval_limit_per_task, self.seed, self.arm)
                  + load_tasks(d / "eval_recall.jsonl", None, self.eval_limit_per_task, self.seed, self.arm))
@@ -274,5 +276,5 @@ class LexgymDatasetBuilder(RLDatasetBuilder):
                 "task_files_sha256": {f: _sha256(d / f) for f in
                                       ("rl_train.jsonl", "eval_heldout_rule.jsonl", "eval_recall.jsonl", "lookup_index.json")},
             })
-        return (LexgymDataset(train, self.batch_size, self.group_size, renderer, index, trace, "train"),
-                LexgymDataset(evals, self.batch_size, 1, renderer, index, trace, "eval"))
+        return (LexgymDataset(train, self.batch_size, self.group_size, renderer, train_index, trace, "train"),
+                LexgymDataset(evals, self.batch_size, 1, renderer, eval_index, trace, "eval"))

@@ -101,7 +101,10 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     d = Path(a.task_dir)
-    index = Index(d / "lookup_index.json")
+    # Prefer the training-only lookup index (excludes held-out families) when present;
+    # fall back to lookup_index.json for legacy replay directories.
+    train_idx_path = d / "lookup_index_train.json"
+    index = Index(train_idx_path if train_idx_path.is_file() else d / "lookup_index.json")
     rng = random.Random(a.seed)
     tasks = [json.loads(line) for line in (d / "rl_train.jsonl").open(encoding="utf-8")]
     tasks = [t for t in tasks if t["task"].startswith("lookup") and t["split"] == "train"]

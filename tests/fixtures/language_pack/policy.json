@@ -1,0 +1,33 @@
+{
+  "policy_id": "fixture-only-policy-v1",
+  "policy_version": "1.0",
+  "fixture_only": true,
+  "note": "Synthetic test policy for rights-cleared 1890 public-domain fixture only. Never infer live community permissions from this fixture.",
+  "source_id": "riggs1890_fixture",
+  "grants": [
+    {
+      "grant_id": "fixture-offline-ci",
+      "source_id": "riggs1890_fixture",
+      "record_ids": [
+        "*"
+      ],
+      "actions": [
+        "local_display",
+        "evaluation",
+        "training",
+        "retention",
+        "export"
+      ],
+      "purposes": [
+        "ci_verification",
+        "offline_demo",
+        "unit_test"
+      ],
+      "recipients": [
+        "local_operator",
+        "ci_runner"
+      ],
+      "expires_at": "2099-12-31T23:59:59Z"
+    }
+  ]
+}

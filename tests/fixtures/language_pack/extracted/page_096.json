@@ -1,0 +1,145 @@
+{
+  "page_metadata": {
+    "columns": 2,
+    "page_number": 96
+  },
+  "entries": [
+    {
+      "entry_id": "fix_p096_e001",
+      "headword": "o-ki'-hi",
+      "part_of_speech": "v. a.",
+      "definition_primary": "to be able to accomplish",
+      "inflected_forms": [
+        "owakihi",
+        "oyakihi"
+      ],
+      "derived_from": null,
+      "see_also": [],
+      "page_number": 96,
+      "source_image": "fixture_riggs_0096.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p096_e002",
+      "headword": "pa-ha'",
+      "part_of_speech": "n.",
+      "definition_primary": "a hill, mound",
+      "inflected_forms": [
+        "pahata"
+      ],
+      "derived_from": null,
+      "see_also": [],
+      "page_number": 96,
+      "source_image": "fixture_riggs_0096.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p096_e003",
+      "headword": "pa-ha'-ta",
+      "part_of_speech": "adv.",
+      "definition_primary": "on a hill",
+      "inflected_forms": [],
+      "derived_from": "paha",
+      "see_also": [],
+      "page_number": 96,
+      "source_image": "fixture_riggs_0096.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p096_e004",
+      "headword": "pe'-ta",
+      "part_of_speech": "n.",
+      "definition_primary": "fire",
+      "inflected_forms": [],
+      "derived_from": null,
+      "see_also": [],
+      "page_number": 96,
+      "source_image": "fixture_riggs_0096.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p096_e005",
+      "headword": "ska",
+      "part_of_speech": "adj.",
+      "definition_primary": "white, clear, clean",
+      "inflected_forms": [],
+      "derived_from": null,
+      "see_also": [],
+      "page_number": 96,
+      "source_image": "fixture_riggs_0096.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p096_e006",
+      "headword": "śuŋ'-ka",
+      "part_of_speech": "n.",
+      "definition_primary": "a dog",
+      "inflected_forms": [],
+      "derived_from": null,
+      "see_also": [],
+      "page_number": 96,
+      "source_image": "fixture_riggs_0096.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p096_e007",
+      "headword": "śuŋ'-ka-wa-kaŋ",
+      "part_of_speech": "n.",
+      "definition_primary": "a horse",
+      "inflected_forms": [],
+      "derived_from": "śuŋka",
+      "see_also": [],
+      "page_number": 96,
+      "source_image": "fixture_riggs_0096.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p096_e008",
+      "headword": "ti'-pi",
+      "part_of_speech": "n.",
+      "definition_primary": "a house, tent, dwelling",
+      "inflected_forms": [],
+      "derived_from": null,
+      "see_also": [],
+      "page_number": 96,
+      "source_image": "fixture_riggs_0096.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p096_e009",
+      "headword": "wa-kaŋ'",
+      "part_of_speech": "adj.",
+      "definition_primary": "spiritual, sacred, wonderful",
+      "inflected_forms": [],
+      "derived_from": null,
+      "see_also": [],
+      "page_number": 96,
+      "source_image": "fixture_riggs_0096.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p096_e010",
+      "headword": "wa-šte'",
+      "part_of_speech": "adj.",
+      "definition_primary": "good",
+      "inflected_forms": [],
+      "derived_from": null,
+      "see_also": [],
+      "page_number": 96,
+      "source_image": "fixture_riggs_0096.jpg",
+      "confidence": 0.99
+    },
+    {
+      "entry_id": "fix_p096_e011",
+      "headword": "wa-wo'-ki-hi",
+      "part_of_speech": "adj.",
+      "definition_primary": "able, powerful",
+      "inflected_forms": [],
+      "derived_from": "okihi",
+      "see_also": [],
+      "page_number": 96,
+      "source_image": "fixture_riggs_0096.jpg",
+      "confidence": 0.99
+    }
+  ]
+}

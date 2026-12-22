@@ -1,0 +1,10 @@
+# Minimal CPU-only dependencies for offline Community Language Compiler reproduction,
+# preflight manifest verification, lineage checks, and offline test execution.
+# No GPU, no API keys, no hosted training or telemetry clients.
+# Requires Python 3.12+. The lexgym compiler core itself uses only the Python standard library.
+
+pytest==9.1.1
+iniconfig==2.3.0
+packaging==26.0
+pluggy==1.6.0
+pygments==2.20.0

@@ -227,14 +227,30 @@ Wave 2 conditional follow-ups add component-wise sub-skill advantages, **online 
 3. Runs an optional 1-step Stage 2 GRPO smoke test on Tinker (`< $0.05` if `TINKER_API_KEY` is set; gracefully skipped otherwise).
 4. Loads [`HarleyCooper/Qwen3.5-4B-Riggs1890-lexgym-pilot`](https://huggingface.co/HarleyCooper/Qwen3.5-4B-Riggs1890-lexgym-pilot) on a free Colab T4 GPU, generates on unseen word families + a served `LOOKUP:` entry, and scores outputs live.
 
-### 1. Rebuild the lexicon graph, mixed SFT turns, and run anti-hack tests locally (CPU, < 30s)
+### 1. Rebuild the lexicon graph, mixed SFT turns, and run offline verification locally (CPU, < 30s)
+
+Use `requirements-cpu.txt` for the offline CPU compiler and tests (no GPU, API keys, or hosted account required). Three explicit modes keep fixture checks, pinned dataset replay, and full source rebuilds strictly separate (see [`docs/reproduction.md`](docs/reproduction.md)):
 
 ```bash
-pip install -r requirements.txt -r requirements-dev.txt
-python -m lexgym.build_graph                  # data/extracted -> data/lexicon_graph
-python -m lexgym.tasks                        # data/lexicon_graph -> data/lexgym_tasks
-python cookbook/build_mixed_sft.py --one-hop 3000
-python -m pytest tests/test_lexgym.py -q      # verifies splits, scorers, and reward-hack probes
+pip install -r requirements-cpu.txt
+
+# Mode 1: rights-cleared offline fixture (no network, tokens, or GPU)
+python -m tools.reproduce fixture
+
+# Mode 2: verify pinned generated Hub task files (dataset replay only)
+python -m tools.reproduce replay
+
+# Mode 3: full source rebuild from an approved local 336-page extraction directory
+python -m tools.reproduce rebuild --extracted data/extracted --run-pytest
+```
+
+Equivalent direct module commands (run from repository root without `PYTHONPATH` tricks):
+
+```bash
+python -m lexgym.build_graph --extracted data/extracted --manifest lexgym/manifests/riggs1890_manifest.json
+python -m lexgym.tasks --seed 42
+python -m cookbook.build_mixed_sft --one-hop 3000 --seed 0
+python -m pytest tests/test_lexgym.py -q -rs
 ```
 
 ### 2. Install as a standalone `verifiers` environment (no repo checkout needed)
