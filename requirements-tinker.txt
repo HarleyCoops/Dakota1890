@@ -4,6 +4,6 @@
 # incompatible protobuf expectations.
 
 tinker==0.43.0
-tinker-cookbook==0.8.2
-protobuf>=7.37.0,<8
+tinker-cookbook==0.8.4
+protobuf>=7.37.1,<8
 chz>=0.4.0
