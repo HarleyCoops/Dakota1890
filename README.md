@@ -181,6 +181,27 @@ Before adding lookup rows to SFT, our controlled pilot on `Qwen/Qwen3.5-4B` (`$3
 
 Word-only SFT drove `lookup` to `0.00`; **30 steps of GRPO recovered and surpassed base tool use** (`100%` target entry reached on 1-hop, `78%` on 2-hop) while nearly doubling held-out POS accuracy (`0.38 → 0.73`).
 
+### 2b. Controlled Seed-17 `Qwen3.5-4B` Ablation (Exploratory, Isolated Training Lookup Index)
+
+To isolate **data vs. model** on the same `Qwen/Qwen3.5-4B` base weights and enforce strict training-time tool isolation (`lookup_index_train.json`, excluding all 1,411 held-out headwords), we ran Arms `A`, `B`, `C`, `F`, and `G` of [Experiment 1](experiments/community_compiler/configs/exp1_rl_beyond_sft.json) on Seed 17 and scored all five checkpoints on the same `900` frozen evaluation tasks (`300` held-out + `600` recall) with `10,000` paired family-cluster bootstrap resamples (full details & Tinker checkpoints in [`docs/reproducibility-report.md`](docs/reproducibility-report.md)):
+
+| Exact Match (`n = 900`, `Qwen/Qwen3.5-4B`, Seed 17) | Arm A (Base) | Arm B (Word-only SFT, 1 ep) | Arm C (Mixed SFT, 1 ep) | Arm F (Gated GRPO from C, 40 steps) | Arm G (Morph-Verified GRPO from C, 40 steps) |
+|---|---:|---:|---:|---:|---:|
+| **Recall (`n = 600`, training vocab)** | 0.000 | 0.032 | 0.040 | 0.040 | 0.043 |
+| **Held-out Combined (`n = 300`, unseen families)** | 0.193 | 0.437 | **0.753** | 0.750 | 0.737 |
+| – 1-hop `lookup_gloss` (`n = 50`) | 0.780 | 0.000 | **1.000** | **1.000** | **1.000** |
+| – 2-hop `lookup_root_gloss` (`n = 50`) | 0.220 | 0.020 | **1.000** | **1.000** | **1.000** |
+| – `syllabify` (`n = 50`) | 0.000 | 0.820 | 0.820 | **0.840** | 0.800 |
+| – `pos` (`n = 50`) | 0.140 | 0.660 | **0.700** | 0.640 | 0.640 |
+| – `root` (`n = 50`) | 0.020 | **0.660** | 0.540 | 0.520 | 0.460 |
+| – `inflect` (`n = 50`) | 0.000 | 0.460 | 0.460 | 0.500 | **0.520** |
+| **Unaided Structural Macro (`n = 200`)** | 0.040 | 0.650 | **0.630** | 0.625 | 0.605 |
+
+Key exploratory readouts (1 seed — exploratory, not confirmatory):
+- **Data, not model, preserves lookup (`C − B`):** On the exact same `Qwen3.5-4B` base, word-only SFT wiped out tool use (`0.780 → 0.000` 1-hop; `0.220 → 0.020` 2-hop), while mixed-trajectory SFT drove both to **`1.000`** (paired 1-hop `+1.000` 95% CI `[+1.000, +1.000]`; 2-hop `+0.980` 95% CI `[+0.938, +1.000]`).
+- **Honest null finding for short unanchored post-SFT GRPO (`F − C`):** At 40 GRPO steps on top of Mixed SFT, overall unaided macro exact was `-0.005` (95% CI `[-0.040, +0.030]`) — retaining Level 2 Mixed SFT is cheaper and equally strong unless longer/KL-anchored RL demonstrates a reliable lift across Seeds 17, 29, and 43.
+- **Morphology-verified GRPO (`G − C`):** Enabling frozen train-only morphological licensing (`--rl-arm morph_verified`) lifted `inflect` exact (`0.460 → 0.520`, `+0.060` 95% CI `[-0.020, +0.146]`) with zero recall loss, while `root` slipped (`0.540 → 0.460`) without a KL anchor (`c1`).
+
 ### 3. Reward-hacking audit & anti-hack test suite (`tests/test_lexgym.py`)
 
 Every reward rule in `lexgym/scoring.py` was written in response to concrete reward exploits observed during earlier runs ([`docs/experiments/TINKER_GRANT_CLEAN_RERUN.md`](docs/experiments/TINKER_GRANT_CLEAN_RERUN.md)):
@@ -253,6 +274,22 @@ python -m cookbook.build_mixed_sft --one-hop 3000 --seed 0
 python -m pytest tests/test_lexgym.py -q -rs
 ```
 
+### 1b. Run the Local 1890s Baseline Inference & Community Reviewer App (Offline CPU, Zero Dependencies)
+
+Run a local browser interface (`http://127.0.0.1:8765`) for offline Level 0–1 cited dictionary search, grounded 1-hop/2-hop Riggs (1890) inference with honest abstention, executable morphology checking, non-consensus community review, withdrawal tombstones, checkpoint quarantine, and checksummed bundle export (see [`docs/operator-guide.md`](docs/operator-guide.md)):
+
+```bash
+# Offline Level 1 Riggs (1890) grounded baseline + reviewer UI (no accounts or GPU)
+python -m reviewer --graph-dir data/lexicon_graph --state-dir lexgym_runs/review_state --port 8765
+
+# Optional: compare a live fine-tuned Tinker or local OpenAI-compatible model side-by-side
+python -m reviewer \
+  --graph-dir data/lexicon_graph \
+  --endpoint-url https://tinker.thinkingmachines.dev/services/tinker-prod/oai/api/v1 \
+  --model-id tinker://551aa04a-f385-5fdc-825c-7f47cf3a769d:train:0/sampler_weights/final \
+  --port 8765
+```
+
 ### 2. Install as a standalone `verifiers` environment (no repo checkout needed)
 
 ```bash
@@ -293,12 +330,14 @@ python scripts/build_overview_assets.py
 
 | Path | Role |
 |---|---|
-| [`lexgym/`](lexgym/) | Active compiler & training core: `orthography.py`, `build_graph.py`, `tasks.py`, `scoring.py`, `advantages.py`, `rules.py`, `tinker_env.py`, `train_sft.py`, `train_rl.py`, `evaluate.py` |
+| [`lexgym/`](lexgym/) | Active compiler & training core: `source_manifest.py`, `contracts.py`, `policy.py`, `lineage.py`, `packs/{riggs1890,watkins1865,comparative_table}`, `orthography.py`, `build_graph.py`, `tasks.py`, `scoring.py`, `advantages.py`, `rules.py`, `tinker_env.py`, `train_sft.py`, `train_rl.py`, `evaluate.py` |
+| [`reviewer/`](reviewer/) | Pure-stdlib local 1890s baseline inference & community reviewer web app (`store.py`, `inference.py`, `server.py`, `static/index.html`) |
+| [`tools/reproduce/`](tools/reproduce/) | Explicit `fixture` / `replay` / `rebuild` CPU driver, deterministic double-build release gate, and Level 0–4 bundle packager/restorer |
+| [`experiments/community_compiler/`](experiments/community_compiler/) | Frozen protocol, manifests (`exp1`–`exp5`), CPU scarcity/cross-pack runners, paired family-cluster bootstrap, and budget-gated Experiment 1 launcher |
 | [`cookbook/`](cookbook/) | End-to-end Colab notebook ([`dakota1890_chain_walkthrough.ipynb`](cookbook/dakota1890_chain_walkthrough.ipynb)), mixed-turn SFT builder (`build_mixed_sft.py`), chunked HF Jobs RL launcher (`launch_full_rl_pass.py`), charts, and live HF Space |
 | [`environments/riggs1890_lexgym/`](environments/riggs1890_lexgym/) | Self-contained `verifiers` wheel published on Prime Intellect Hub (68,911 train + 5,884 eval tasks + lookup index) |
 | [`tools/verifier_loop/`](tools/verifier_loop/) | CPU morphological insertion probe and gold-cleaning audit scripts |
-| [`docs/cree1865_source_dossier/`](docs/cree1865_source_dossier/) | Watkins (1865) Cree two-part structural proof, archival renders, and cross-volume extraction specs |
-| [`docs/showcase/`](docs/showcase/) & [`docs/presentation/`](docs/presentation/) | Interactive HTML research showcase and standalone slide deck |
+| [`docs/`](docs/) | [`reproduction.md`](docs/reproduction.md), [`compiler-contract.md`](docs/compiler-contract.md), [`operator-guide.md`](docs/operator-guide.md), [`maintainer-guide.md`](docs/maintainer-guide.md), [`reproducibility-report.md`](docs/reproducibility-report.md), [`paper-outline.md`](docs/paper-outline.md), plus [`cree1865_source_dossier/`](docs/cree1865_source_dossier/), [`showcase/`](docs/showcase/), and [`presentation/`](docs/presentation/) |
 | [`docs/EARLIER_GRAMMAR_RUNS_2025_2026.md`](docs/EARLIER_GRAMMAR_RUNS_2025_2026.md) | Archive of the 2025–mid-2026 grammar-only GRPO runs (`0.6B` → `35B`) and legacy rubric audit |
 
 ---
