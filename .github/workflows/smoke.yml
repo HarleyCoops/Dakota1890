@@ -15,7 +15,7 @@ jobs:
       - name: pip install (pyproject)
         if: ${{ hashFiles('requirements.txt') == '' && hashFiles('pyproject.toml') != '' }}
         run: pip install .
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         if: ${{ hashFiles('package.json') != '' }}
         with:
           node-version: 'lts/*'
