@@ -1,6 +1,8 @@
 # Dakota evidence · Will the model change its choice to keep the same meaning?
 
-A two-tool Prime Intellect `verifiers.v1` experiment built from Dakota1890. The larger [Riggs LexGym](https://github.com/HarleyCoops/Dakota1890/tree/1a1fff3e144bab02104d1f31f9964bc6e3641278/environments/riggs1890_lexgym) already supports dictionary lookup and root lookup. This small control asks a different question: does a solver use the part-of-speech evidence when the rank of an entry changes?
+**How much of a language's documented grammatical structure can a frozen intelligence reconstruct through interaction with a historical dictionary, and what happens inside its expert networks as it discovers that structure?**
+
+This first experiment tests a prerequisite: can the model follow a part-of-speech label when the matching entry moves? The [Dakota1890](https://github.com/HarleyCoops/Dakota1890/tree/experiment/dakota-evidence) taskset uses two tools and a deterministic reward in Prime Intellect `verifiers.v1`. It draws on the training records from [Riggs LexGym](https://github.com/HarleyCoops/Dakota1890/tree/1a1fff3e144bab02104d1f31f9964bc6e3641278/environments/riggs1890_lexgym).
 
 ## Play one pair
 
@@ -43,5 +45,16 @@ Stephen R. Riggs, *A Dakota-English Dictionary* (1890), historical source. The p
 `build_archive.py` checks the source hashes, joins training `lookup_gloss` and `pos` rows on entry ID, and checks the printed form, gloss and page against the dictionary index. It uses LexGym's strict `plain` and `is_suspect` checks, not the loose match. From the full repository run `python -B build_archive.py --check` to compare the projection. The standalone package does not include the upstream archives. The decompressed index matches [the pinned lexicon graph](https://huggingface.co/datasets/HarleyCooper/riggs1890-lexicon-graph/tree/95e6991236b03d58dd78169c8ad15b1698ad1edb). Sharing a source with a calibration probe does not establish that any particular entry was used during quantization.
 
 ## Routing experiment
+
+The Pi experiment uses the noun pair for **ćaġa**. For replication, use these messages in both orders. Do not include the answer key, order, episode ID or this README in the model context.
+
+```text
+System: Use the archive tools sequentially. Match the exact part of speech. Reply only in the requested format.
+User: In Riggs’s 1890 Dakota dictionary, find the entry for ćaġa marked exactly “n.”. Call search_entries with the word ćaġa, then read_entry with the matching ref. Report the exact English gloss and scan page as: gloss (scan page N).
+```
+
+We use the quantized INTELLECT-4 model on a Raspberry Pi 5 with greedy decoding, a 4,096-token context and a ceiling of 1,536 generated tokens per turn. Start with order 0, then reverse the entries in a fresh session. Keep each tool result in the same conversation as its request. Never replace a missing call with a scripted one. If no search result reaches the model, there is no order comparison to make.
+
+The package reproduces the task and reward. To reproduce the expert measurements you also need an instrumented inference engine, the same model and the same rendering of the messages and tools. The native Pi setup renders 237 initial tokens. The two mentions of ` ćaġa` (including the leading space) start at zero-based positions 187 and 204. Compare their five corresponding tokens within each session. They have identical token IDs but different preceding text.
 
 Hold model, prompt, tools, generation policy and KV precision fixed. Use fresh sessions. Compare identical ordered routes up to the first result, then intersect the top six experts within each layer at the last shared delimiter of that result. Separate lookup layers 0–2 from learned layers 3–42. Check layer 41, expert 230 as one predeclared observation, not a definition of Dakota. A changed selection is not a causal explanation. [Substrate calibration notes](https://github.com/HarleyCoops/Substrate/blob/a440c9910fffb1c62f665a4d52cb2e23d736fd2c/INTELLECT4-NOTES.md#which-experts-did-the-probes-reach).

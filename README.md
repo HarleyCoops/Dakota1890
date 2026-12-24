@@ -1,6 +1,33 @@
 # Archival Dictionaries as Verifiable Post-Training Environments
 
-**One reproducible compiler — `Dictionary → Extraction → Dataset → SFT → RL + Executable Verifier` — proven on 19th-century Dakota and Cree volumes and extending next to the 1884 Dawson vocabularies of Southeastern British Columbia.**
+**How much of a language's documented grammatical structure can a frozen intelligence reconstruct through interaction with a historical dictionary, and what happens inside its expert networks as it discovers that structure?**
+
+Start with a single word: **ćaġa**. In our transcription of [scan 131 of Riggs's 1890 Dakota dictionary](environments/dakota_evidence/dakota_evidence/entries.json#L2-L19), the same headword appears twice. One entry means “ice” (`n.`). The other means “to freeze, become ice” (`v. n.`).
+
+We ask INTELLECT-4 for the noun twice. The model sees the headwords and grammatical labels before it can open either definition. We keep the weights and question fixed and reverse the two search results. **To earn credit for the same answer twice, the model has to change which entry it opens.** On a Raspberry Pi 5, we record which experts the model selects as it reads each result and makes its choice.
+
+A model can pass by matching `n.`. A harder test would hide the label and ask it to predict a documented form for a word family it never saw in the examples. That distinction between looking up an answer and inferring a rule is what we want to measure.
+
+[Reproduce the 24 Dakota evidence tasks](environments/dakota_evidence/) · [Get version 0.1.0 on Prime Intellect](https://app.primeintellect.ai/dashboard/environments/harleycooper/dakota-evidence) · [Inspect the scoring code](environments/dakota_evidence/dakota_evidence/core.py) · [See the Substrate calibration notes](https://github.com/HarleyCoops/Substrate/blob/a440c9910fffb1c62f665a4d52cb2e23d736fd2c/INTELLECT4-NOTES.md#which-experts-did-the-probes-reach)
+
+<details>
+<summary>Replicate the experiment or verify the release</summary>
+
+Install the published taskset in a fresh virtual environment:
+
+```sh
+prime env install harleycooper/dakota-evidence@0.1.0
+```
+
+The [replication guide](environments/dakota_evidence/README.md) includes the exact question, both search orders, the scoring rule and the Pi settings. Validation checks the environment without sampling a model. Measuring expert selection requires a separate instrumented inference engine.
+
+For a byte-for-byte rebuild, use this branch's `environments/dakota_evidence` directory. The Hub source download omits the extensionless [LICENSE](environments/dakota_evidence/LICENSE); the GitHub source and published wheel include it. The SHA-256 of `dakota_evidence-0.1.0-py3-none-any.whl` is `33fd5f4efd88b896dc63452a7516ef7ba99d1e14cea37ebe90513dc71108e786`.
+
+</details>
+
+## Training with archival dictionaries
+
+The frozen-model experiment complements our work on training. We use the same pipeline for the Dakota and Cree volumes and are extending it to the 1884 Dawson vocabularies of Southeastern British Columbia: `Dictionary → Extraction → Dataset → SFT → RL + Executable Verifier`.
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/HarleyCoops/Dakota1890/blob/main/cookbook/dakota1890_chain_walkthrough.ipynb)
 ![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)
