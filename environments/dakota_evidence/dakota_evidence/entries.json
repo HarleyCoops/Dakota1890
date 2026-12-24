@@ -1,0 +1,110 @@
+{
+  "ćaġa": [
+    {
+      "entry_id": "page_131_entry_007",
+      "scan": 131,
+      "image": "grammardictionar00riggrich_0131.jpg",
+      "headword": "ća'-ġa",
+      "pos": "v. n.",
+      "gloss": "to freeze, become ice"
+    },
+    {
+      "entry_id": "page_131_entry_008",
+      "scan": 131,
+      "image": "grammardictionar00riggrich_0131.jpg",
+      "headword": "ća'-ġa",
+      "pos": "n.",
+      "gloss": "ice"
+    }
+  ],
+  "maġaźu": [
+    {
+      "entry_id": "page_227_entry_059",
+      "scan": 227,
+      "image": "grammardictionar00riggrich_0227.jpg",
+      "headword": "ma-ġa'-źu",
+      "pos": "n.",
+      "gloss": "rain"
+    },
+    {
+      "entry_id": "page_227_entry_060",
+      "scan": 227,
+      "image": "grammardictionar00riggrich_0227.jpg",
+      "headword": "ma-ġa'-źu",
+      "pos": "v. n.",
+      "gloss": "to rain"
+    }
+  ],
+  "iyoyanpa": [
+    {
+      "entry_id": "page_199_entry_004",
+      "scan": 199,
+      "image": "grammardictionar00riggrich_0199.jpg",
+      "headword": "i-yo'-yan-pa",
+      "pos": "v. n.",
+      "gloss": "to shine, give light"
+    },
+    {
+      "entry_id": "page_199_entry_005",
+      "scan": 199,
+      "image": "grammardictionar00riggrich_0199.jpg",
+      "headword": "i-yo'-yan-pa",
+      "pos": "n.",
+      "gloss": "light"
+    }
+  ],
+  "oide": [
+    {
+      "entry_id": "page_248_entry_020",
+      "scan": 248,
+      "image": "grammardictionar00riggrich_0248.jpg",
+      "headword": "o-i'-de",
+      "pos": "v. n.",
+      "gloss": "to blaze in"
+    },
+    {
+      "entry_id": "page_248_entry_021",
+      "scan": 248,
+      "image": "grammardictionar00riggrich_0248.jpg",
+      "headword": "o-i'-de",
+      "pos": "n.",
+      "gloss": "a flame"
+    }
+  ],
+  "ćanhdeśka": [
+    {
+      "entry_id": "page_132_entry_040",
+      "scan": 132,
+      "image": "grammardictionar00riggrich_0132.jpg",
+      "headword": "ćan-hde'-śka",
+      "pos": "n.",
+      "gloss": "a hoop, a wheel"
+    },
+    {
+      "entry_id": "page_132_entry_041",
+      "scan": 132,
+      "image": "grammardictionar00riggrich_0132.jpg",
+      "headword": "ćan-hde'-śka",
+      "pos": "adj.",
+      "gloss": "round, wheel-like"
+    }
+  ],
+  "iyokaduza": [
+    {
+      "entry_id": "page_196_entry_028",
+      "scan": 196,
+      "image": "grammardictionar00riggrich_0196.jpg",
+      "headword": "i-yo'-ka-du-za",
+      "pos": "n.",
+      "gloss": "air in motion, a breeze"
+    },
+    {
+      "entry_id": "page_196_entry_029",
+      "scan": 196,
+      "image": "grammardictionar00riggrich_0196.jpg",
+      "headword": "i-yo'-ka-du-za",
+      "pos": "adj.",
+      "gloss": "airy, cool"
+    }
+  ]
+}
