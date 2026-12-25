@@ -1,6 +1,4 @@
-# Archival Dictionaries as Verifiable Post-Training Environments
-
-**One reproducible compiler — `Dictionary → Extraction → Dataset → SFT → RL + Executable Verifier` — proven on 19th-century Dakota and Cree volumes and extending next to the 1884 Dawson vocabularies of Southeastern British Columbia.**
+# Can INTELLECT-4 learn Dakota1890?
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/HarleyCoops/Dakota1890/blob/main/cookbook/dakota1890_chain_walkthrough.ipynb)
 ![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)
@@ -8,15 +6,46 @@
 ![Post-Training](https://img.shields.io/badge/Post--Training-SFT%20%E2%86%92%20GRPO%20%2B%20Verifier-0b5a6b.svg)
 ![Corpora](https://img.shields.io/badge/Volumes-Dakota%201890%20%C2%B7%20Cree%201865%20%C2%B7%20Dawson%201884-9a4a12.svg)
 
-![From archival dictionary to verifier-backed post-training](docs/assets/overview/pipeline_dictionary_to_rl.png)
+<a href="Public/Dictionary.jpeg"><img align="right" width="220" src="Public/Dictionary.jpeg" alt="Title page of Stephen Return Riggs’s A Dakota-English Dictionary, edited by James Owen Dorsey and published in Washington in 1890"></a>
+
+In 1890, Stephen Return Riggs’s *A Dakota-English Dictionary* went to press. In 2026, we put entries from the archive in front of a language model running on a Raspberry Pi 5. **How much of a language’s structure can a model infer from dictionary entries and a few grammatical rules?**
+
+Dakota1890 turns the archive into questions a model can attempt and answers we can check against the page. We extracted **24,224 entries**, grouped them into **12,135 word families** and recorded **1,497 grammar rules**.
+
+Take *ćaġa*. Riggs gives both “ice” and “to freeze, become ice.” In a [paired lookup](docs/experiments/dakota-single-04/#what-changed-with-dictionary-evidence), we asked Prime Intellect’s INTELLECT-4 for the noun, then reversed the entries and asked again. The model switched from B to A and chose **“ice” both times**. The noun label was visible. Could it use the same kind of evidence to build a sentence?
+
+<br clear="right">
+
+## Six prompts on a Raspberry Pi 5
+
+We prepared the quantized weights on GPUs. Then [Substrate’s handwritten ARM64 engine](https://github.com/HarleyCoops/Substrate/tree/91324facf621a352a67ca897b1cd914bfe26748a/08-intellect4-pi5) ran INTELLECT-4 locally on the Pi’s CPU. The Pi needed no GPU or cloud inference API. We kept the weights fixed and changed what the model could read.
+
+| What the Pi received | What INTELLECT-4 returned |
+| --- | --- |
+| Six English prompts together | It reached 2,048 tokens without showing a translation. |
+| The same prompts with vocabulary notes and a plural rule | Six numbered responses in 839 tokens. Two of the four with reference answers matched. The other two added *kiŋ*. |
+
+We ran each condition once. The notes helped the model finish this attempt. Which grammatical distinctions could it carry into a new sentence?
 
 ## Dakota field notes · 25 December 2026
+
+For a separate test, we used **two H200 GPUs** to run 15 sentences under three decoding policies, with a fresh context and no hints or tools. The historical examples come from Riggs’s [1852 grammar](grammardictionar00riggrich.pdf). A match tells us how closely a reply follows one historical rendering. Contemporary Dakota speakers are the authorities on the language.
 
 **Who has the book?** In his 1852 grammar, Riggs translates *wowapi waŋ duha* as “thou hast a book.” In three unaided trials, INTELLECT-4 answered “He has a book” twice and “I have a book” once. It kept the noun every time and changed the possessor every time.
 
 Across **45 single-sentence trials**, the model gave 20 numbered answers. Seventeen trials looped, five reached the token limit and three missed the requested format. One of 33 trials with an archival reference matched exactly. The remaining 12 had no answer key. Dakota speaker review is still needed.
 
 [Read the examples and two Raspberry Pi pilots](docs/experiments/dakota-single-04/) · [Inspect all 45 outcomes](docs/experiments/dakota-single-04/trials.csv)
+
+**What would convince us?** Keep the book. Change only who has it. Then test the same distinction on unfamiliar verbs, with examples and judgments from Dakota speakers.
+
+We can also trace the computation behind a reply. In a [separate routing study](https://github.com/HarleyCoops/Substrate/tree/91324facf621a352a67ca897b1cd914bfe26748a/08-intellect4-pi5/pi/results/2026-12-25-router-boundaries), Substrate recorded which six experts INTELLECT-4 selected at each of 4,920 decisions shared by the Pi and an H200. Those traces let us study how the model chose its experts. Judging the translation remains a separate question.
+
+## Archival Dictionaries as Verifiable Post-Training Environments
+
+The same pipeline takes Dakota and Cree dictionary scans through extraction, supervised fine-tuning and reinforcement learning with executable checks. The 1884 Dawson vocabularies of southeastern British Columbia are next.
+
+![From archival dictionary to verifier-backed post-training](docs/assets/overview/pipeline_dictionary_to_rl.png)
 
 ## Why this project exists
 
