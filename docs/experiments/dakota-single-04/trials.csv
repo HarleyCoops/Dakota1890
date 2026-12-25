@@ -1,0 +1,46 @@
+trial,source_language,input,decoding,seed,generated_tokens,outcome,reference_available,exact_match
+01-C1-t04,Dakota,wakpa ćaġa.,0.4,20261233,331,answer,true,false
+02-A1-greedy,English,The river freezes.,greedy,20261225,539,answer,true,false
+03-C1-t08,Dakota,wakpa ćaġa.,0.8,20261233,2048,limit,true,
+04-A1-t04,English,The river freezes.,0.4,20261225,551,answer,true,false
+05-C1-greedy,Dakota,wakpa ćaġa.,greedy,20261233,671,loop,true,
+06-A1-t08,English,The river freezes.,0.8,20261225,616,loop,true,
+07-C2-t08,Dakota,mini waćiŋ.,0.8,20261234,348,answer,true,false
+08-A2-t04,English,I want water.,0.4,20261226,700,loop,true,
+09-C2-greedy,Dakota,mini waćiŋ.,greedy,20261234,170,answer,true,false
+10-A2-t08,English,I want water.,0.8,20261226,909,loop,true,
+11-C2-t04,Dakota,mini waćiŋ.,0.4,20261234,285,answer,true,false
+12-A2-greedy,English,I want water.,greedy,20261226,2048,limit,true,
+13-C3-greedy,Dakota,hokśidaŋ kiŋ mani.,greedy,20261235,251,answer,true,false
+14-A3-t08,English,The boy walks.,0.8,20261227,1269,answer,true,false
+15-C3-t04,Dakota,hokśidaŋ kiŋ mani.,0.4,20261235,464,answer,true,false
+16-A3-greedy,English,The boy walks.,greedy,20261227,553,loop,true,
+17-C3-t08,Dakota,hokśidaŋ kiŋ mani.,0.8,20261235,572,loop,true,
+18-A3-t04,English,The boy walks.,0.4,20261227,1581,loop,true,
+19-C4-t04,Dakota,ćaŋ topa ićaġa.,0.4,20261236,514,answer,true,false
+20-A4-greedy,English,Four trees grow.,greedy,20261228,756,loop,true,
+21-C4-t08,Dakota,ćaŋ topa ićaġa.,0.8,20261236,2048,limit,true,
+22-A4-t04,English,Four trees grow.,0.4,20261228,395,loop,true,
+23-C4-greedy,Dakota,ćaŋ topa ićaġa.,greedy,20261236,205,answer,true,false
+24-A4-t08,English,Four trees grow.,0.8,20261228,2048,limit,true,
+25-C5-t08,Dakota,wi kiŋ kata.,0.8,20261237,827,answer,true,false
+26-A6a-t04,English,The sun is hot.,0.4,20261230,1038,loop,false,
+27-C5-greedy,Dakota,wi kiŋ kata.,greedy,20261237,462,answer,true,true
+28-A6a-t08,English,The sun is hot.,0.8,20261230,270,format,false,
+29-C5-t04,Dakota,wi kiŋ kata.,0.4,20261237,1266,loop,true,
+30-A6a-greedy,English,The sun is hot.,greedy,20261230,2048,limit,false,
+31-C6-greedy,Dakota,wićaśta kiŋ hipi.,greedy,20261238,185,answer,true,false
+32-A5-t08,English,Four boys walk.,0.8,20261229,1042,format,false,
+33-C6-t04,Dakota,wićaśta kiŋ hipi.,0.4,20261238,757,loop,true,
+34-A5-greedy,English,Four boys walk.,greedy,20261229,359,loop,false,
+35-C6-t08,Dakota,wićaśta kiŋ hipi.,0.8,20261238,1399,format,true,
+36-A5-t04,English,Four boys walk.,0.4,20261229,632,loop,false,
+37-C7-t04,Dakota,wowapi waŋ duha.,0.4,20261239,160,answer,true,false
+38-A6b-greedy,English,The boys walk to the river.,greedy,20261231,477,loop,false,
+39-C7-t08,Dakota,wowapi waŋ duha.,0.8,20261239,270,answer,true,false
+40-A6b-t04,English,The boys walk to the river.,0.4,20261231,808,loop,false,
+41-C7-greedy,Dakota,wowapi waŋ duha.,greedy,20261239,195,answer,true,false
+42-A6b-t08,English,The boys walk to the river.,0.8,20261231,1281,answer,false,
+43-A6c-t08,English,They want water.,0.8,20261232,787,answer,false,
+44-A6c-greedy,English,They want water.,greedy,20261232,271,loop,false,
+45-A6c-t04,English,They want water.,0.4,20261232,498,answer,false,
