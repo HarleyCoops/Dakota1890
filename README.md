@@ -10,6 +10,14 @@
 
 ![From archival dictionary to verifier-backed post-training](docs/assets/overview/pipeline_dictionary_to_rl.png)
 
+## Dakota field notes · 25 December 2026
+
+**Who has the book?** In his 1852 grammar, Riggs translates *wowapi waŋ duha* as “thou hast a book.” In three unaided trials, INTELLECT-4 answered “He has a book” twice and “I have a book” once. It kept the noun every time and changed the possessor every time.
+
+Across **45 single-sentence trials**, the model gave 20 numbered answers. Seventeen trials looped, five reached the token limit and three missed the requested format. One of 33 trials with an archival reference matched exactly. The remaining 12 had no answer key. Dakota speaker review is still needed.
+
+[Read the examples and two Raspberry Pi pilots](docs/experiments/dakota-single-04/) · [Inspect all 45 outcomes](docs/experiments/dakota-single-04/trials.csv)
+
 ## Why this project exists
 
 Frontier open post-training relies heavily on **Reinforcement Learning with Verifiable Rewards (RLVR)**, yet outside math and code, turning structured human knowledge into honest, non-hackable training loops remains brittle. Low-resource and endangered languages make every post-training failure mode immediately visible:
