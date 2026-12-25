@@ -63,9 +63,15 @@ For each pair of positions one period apart, we intersected the six selected exp
 
 </details>
 
-Only B finished without a sustained loop. We cannot tell whether the vocabulary, the rule or the longer prompt made the difference. Did A and C repeat because we asked for several translations at once, or because greedy decoding kept choosing the same continuation?
+Only B finished without a sustained loop. We cannot tell whether the vocabulary, the rule or the longer prompt made the difference. Would the model still loop if we asked for just one sentence at a time?
 
-The follow-up tests one sentence per fresh session: eight English sentences (splitting the final scene into three) and seven Dakota sentences. Each gets the same prompt under greedy decoding and full-vocabulary sampling at temperatures 0.4 and 0.8, with the same seed for both temperatures. The ceiling stays at 2,048 generated tokens. This time we stop on the first sustained loop and count it separately from a token limit, an abstention or an answer. These 45 trials test sentence isolation and sampling, not the separate effects of the hints and the rule.
+### What happened with one sentence at a time?
+
+On two H200s we tested eight English sentences and seven Dakota sentences without notes. We ran each in a fresh context with greedy decoding and at temperatures 0.4 and 0.8. We kept the 2,048-token ceiling and stopped at the first sustained loop. **Seventeen of 45 trials still looped.** Twenty produced a numbered answer, five hit the limit and three missed the format. Of the 33 trials with a reference, 17 produced a numbered answer and one matched the historical wording exactly. These are GPU results. We cancelled the separate Pi run during its first trial.
+
+For *wowapi waŋ duha*, Riggs gives “thou hast a book.” The model answered “He has a book” twice and “I have a book” once. All three kept the book. All three changed the possessor. Can it track person on new examples when the target dictionary entry is hidden?
+
+[Read the field notes and trial table](https://github.com/HarleyCoops/Dakota1890/blob/b230c1f0da72f1641f5c043fb4973c4c36833737/docs/experiments/dakota-single-04/README.md) · [See the routing study for *wakpa ćaġa*](https://github.com/HarleyCoops/Substrate/blob/91324facf621a352a67ca897b1cd914bfe26748a/08-intellect4-pi5/pi/results/2026-12-25-router-boundaries/README.md)
 
 ## Training with archival dictionaries
 
