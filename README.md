@@ -14,9 +14,11 @@
 
 **Who has the book?** In his 1852 grammar, Riggs translates *wowapi waŋ duha* as “thou hast a book.” In three unaided trials, INTELLECT-4 answered “He has a book” twice and “I have a book” once. It kept the noun every time and changed the possessor every time.
 
-Across **45 single-sentence trials**, the model gave 20 numbered answers. Seventeen trials looped, five reached the token limit and three missed the requested format. One of 33 trials with an archival reference matched exactly. The remaining 12 had no answer key. Dakota speaker review is still needed.
+Would the model stop repeating itself if we asked for one sentence at a time? We tested 15 sentences under three decoding policies. **Seventeen of 45 trials still looped.** Twenty produced a numbered answer, five hit the token limit and three missed the requested format. Of the 33 trials with a historical reference, 17 produced a numbered answer and one matched exactly. Other translations may be acceptable. We still need Dakota speaker review.
 
-[Read the examples and two Raspberry Pi pilots](docs/experiments/dakota-single-04/) · [Inspect all 45 outcomes](docs/experiments/dakota-single-04/trials.csv)
+For *wi kiŋ kata*, all three runs chose the same experts through the first 16 generated tokens. Greedy decoding returned “The sun is hot.” Sampling at 0.4 led to a loop. At 0.8 the model answered “I am going.”
+
+[Read the examples and two Raspberry Pi pilots](docs/experiments/dakota-single-04/) · [Inspect all 45 outcomes](docs/experiments/dakota-single-04/trials.csv) · [See how Substrate measured expert selection on a separate sentence](https://github.com/HarleyCoops/Substrate/blob/91324facf621a352a67ca897b1cd914bfe26748a/08-intellect4-pi5/pi/results/2026-12-25-router-boundaries/README.md)
 
 ## Why this project exists
 
