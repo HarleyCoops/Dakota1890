@@ -2,11 +2,11 @@
 
 **How much of a language's documented grammatical structure can a frozen intelligence reconstruct through interaction with a historical dictionary, and what happens inside its expert networks as it discovers that structure?**
 
-Start with a single word: **ćaġa**. In our transcription of [scan 131 of Riggs's 1890 Dakota dictionary](environments/dakota_evidence/dakota_evidence/entries.json#L2-L19), the same headword appears twice. One entry means “ice” (`n.`). The other means “to freeze, become ice” (`v. n.`).
+Start with a single word: **ćaġa**. In our [transcription of scan 131](environments/dakota_evidence/dakota_evidence/entries.json#L2-L19), the same headword appears twice. One entry means “ice” (`n.`). The other means “to freeze, become ice” (`v. n.`).
 
 We ask INTELLECT-4 for the noun twice. The model sees the headwords and grammatical labels before it can open either definition. We keep the weights and question fixed and reverse the two search results. **To earn credit for the same answer twice, the model has to change which entry it opens.** On a Raspberry Pi 5, we record which experts the model selects as it reads each result and makes its choice.
 
-A model can pass by matching `n.`. A harder test would hide the label and ask it to predict a documented form for a word family it never saw in the examples. That distinction between looking up an answer and inferring a rule is what we want to measure.
+In the Pi pilot, the model opened **B** in the first order and **A** in the second. Both times it returned `ice (scan page 131)`. That’s one successful pair, not a score on all 24 tasks. Matching `n.` is enough to pass. A harder test would hide the label and ask the model to predict a documented form for a family it never saw in the examples.
 
 [Reproduce the 24 Dakota evidence tasks](environments/dakota_evidence/) · [Get version 0.1.0 on Prime Intellect](https://app.primeintellect.ai/dashboard/environments/harleycooper/dakota-evidence) · [Inspect the scoring code](environments/dakota_evidence/dakota_evidence/core.py) · [See the Substrate calibration notes](https://github.com/HarleyCoops/Substrate/blob/a440c9910fffb1c62f665a4d52cb2e23d736fd2c/INTELLECT4-NOTES.md#which-experts-did-the-probes-reach)
 
@@ -24,6 +24,48 @@ The [replication guide](environments/dakota_evidence/README.md) includes the exa
 For a byte-for-byte rebuild, use this branch's `environments/dakota_evidence` directory. The Hub source download omits the extensionless [LICENSE](environments/dakota_evidence/LICENSE); the GitHub source and published wheel include it. The SHA-256 of `dakota_evidence-0.1.0-py3-none-any.whl` is `33fd5f4efd88b896dc63452a7516ef7ba99d1e14cea37ebe90513dc71108e786`.
 
 </details>
+
+## Why did only one translation run finish?
+
+“The river freezes” was the first of six English prompts we gave a frozen, quantized INTELLECT-4 on a Raspberry Pi 5. Without help, it generated 2,048 tokens without showing a single translation. **With 12 vocabulary hints and a plural-marking rule, it answered all six prompts in 839 tokens.** We also tested the reverse direction using seven sentences from the archive.
+
+| Condition | Input in one turn | Generated tokens | What happened |
+|---|---|---:|---|
+| A · English → Dakota | Six prompts, no notes | 2,048 | A 98-token block repeated 13 times from token 775 to the limit. |
+| B · English → Dakota | Same prompts, with notes | 839 | Six numbered answers and a normal stop. No sustained loop detected. |
+| C · Dakota → English | Seven archival sentences, no notes | 2,048 | A 51-token block repeated 17 times from token 1,143, then another 39 tokens of the same block. |
+
+Each condition ran once at 768 tokens and once at 2,048, with fresh context, greedy decoding, no dictionary tools and no weight updates. C used independently transcribed sentences, not B’s output. Each longer run reproduced its first 768 tokens exactly. B needed just 71 more tokens to finish. A and C entered their exact loops *after* the original cutoff. We replayed both through the renderer to check that it hadn’t lost a visible answer.
+
+### What the model wrote with notes
+
+| Prompt | Working transcription | B’s output |
+|---|---|---|
+| The river freezes. | `wakpa ćaġa` ([scan 131](Dictionary/grammardictionar00riggrich_jp2/grammardictionar00riggrich_0131.jp2)) | `wakpa kiŋ ćaġa` |
+| I want water. | `mini waćiŋ` ([scan 82, §160](Dictionary/grammardictionar00riggrich_jp2/grammardictionar00riggrich_0082.jp2)) | `mini waćiŋ` |
+| The boy walks. | `hokśidaŋ kiŋ mani` ([scan 75, §119](Dictionary/grammardictionar00riggrich_jp2/grammardictionar00riggrich_0075.jp2)) | `hokśidaŋ kiŋ mani` |
+| Four trees grow. | `ćaŋ topa ićaġa` ([scan 75, §120](Dictionary/grammardictionar00riggrich_jp2/grammardictionar00riggrich_0075.jp2)) | `ćaŋ topa kiŋ ićaġa` |
+
+Two of four lines matched after normalizing Unicode, case, whitespace and final punctuation. Both other lines added `kiŋ`. That is a spelling comparison, not a judgment about acceptable Dakota.
+
+The two original prompts had no answer key. For “Four boys walk,” B produced `hokśidaŋ topa kiŋ manipi`. It used `-pi` here but not for the trees. We supplied that distinction. In the last scene, B repeated `topa` (“four”) even though the prompt only said “the boys.” These are model predictions for speaker review, not new archival records.
+
+### Did the experts repeat too?
+
+The tokens repeated exactly. The learned expert selections did not. Comparing each processed token with the token one cycle earlier, A shared **55.2%** of its learned selections and C shared **58.6%**. The three token-based routing layers matched completely in both loops.
+
+<details>
+<summary>How we measured repetition and routing</summary>
+
+We counted generated tokens from 1, excluding the prompt. We looked for exact periodic suffixes, choosing the longest span and then the shortest period. Our sustained-loop check requires at least four cycles spanning at least 256 tokens, with periods from 1 to 256. Applied retrospectively it first flags A at token 1,166 and C at 1,398. B never triggered it. We did not stop these original runs early.
+
+For each pair of positions one period apart, we intersected the six selected expert IDs separately in each of layers 3–42. We excluded the final sample because it never went back through the model. A shared 155,681 of 282,000 selections across 1,175 pairs. C shared 120,120 of 204,960 across 854 pairs. This measures overlap, not what any expert means or why generation repeated.
+
+</details>
+
+Only B finished without a sustained loop. We cannot tell whether the vocabulary, the rule or the longer prompt made the difference. Did A and C repeat because we asked for several translations at once, or because greedy decoding kept choosing the same continuation?
+
+The follow-up tests one sentence per fresh session: eight English sentences (splitting the final scene into three) and seven Dakota sentences. Each gets the same prompt under greedy decoding and full-vocabulary sampling at temperatures 0.4 and 0.8, with the same seed for both temperatures. The ceiling stays at 2,048 generated tokens. This time we stop on the first sustained loop and count it separately from a token limit, an abstention or an answer. These 45 trials test sentence isolation and sampling, not the separate effects of the hints and the rule.
 
 ## Training with archival dictionaries
 
