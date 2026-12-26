@@ -1,0 +1,72 @@
+"""Reusable question forms. Only quoted evidence fills slots. No lexical inference."""
+
+FRAMES = {
+    "gloss": [
+        "What does the Dakota headword “{}” mean in English?",
+        "How does the dictionary define “{}”?",
+        "Give the primary English gloss for “{}”.",
+        "I'm reading the entry for “{}”. What English definition goes with it?",
+        "Complete this dictionary card with the English meaning of “{}”.",
+        "Which English definition appears under the Dakota word “{}”?",
+        "Quote the English meaning recorded for “{}”.",
+        "In the Dakota–English section, what definition follows “{}”?",
+    ],
+    "en_to_dak": [
+        "Which Dakota headword has the definition “{}”? Give its plain spelling.",
+        "What is one Dakota word listed for “{}”? Omit stress marks and syllable breaks.",
+        "I'm looking for the entry meaning “{}”. Which Dakota headword should I look up? Use plain spelling.",
+        "Complete the reverse dictionary card for “{}” with its Dakota headword in plain spelling.",
+        "Translate the gloss “{}” back to a Dakota headword. Leave out syllable breaks and stress.",
+        "Which plain Dakota spelling corresponds to the dictionary gloss “{}”?",
+        "A dictionary entry gives “{}” as its meaning. Supply the unhyphenated Dakota form without stress.",
+        "If I start with the English gloss “{}”, what is the corresponding plain Dakota headword?",
+    ],
+    "syllabify": [
+        "Restore the printed syllable breaks and accent in “{}”.",
+        "How is “{}” divided and stressed in the dictionary?",
+        "Write “{}” as a marked headword, including each hyphen and the accent.",
+        "What is the dictionary spelling of “{}” with its syllables and stress shown?",
+        "I removed the stress mark and syllable breaks from “{}”. Put them back.",
+        "Where do the syllable divisions and accent belong in “{}”? Write the full form.",
+        "Give the original marked form corresponding to the plain spelling “{}”.",
+        "Supply the hyphenated headword for “{}”, retaining the accent mark.",
+    ],
+    "pos": [
+        "What part-of-speech abbreviation appears next to “{}”?",
+        "Give the dictionary's grammatical label for “{}” in abbreviated form.",
+        "Which abbreviation classifies “{}” in the dictionary?",
+        "Fill in the part-of-speech field for “{}” using the printed abbreviation.",
+        "How does the dictionary abbreviate the word class of “{}”?",
+        "I have the headword “{}”. What is its abbreviated part of speech?",
+    ],
+    "inflect": [
+        "Which inflected forms are listed under “{}”? Give the complete list separated by commas.",
+        "Copy every form in the inflection field of “{}”, separated by commas.",
+        "For “{}”, what inflections does this dictionary actually record? Separate them with commas.",
+        "Reconstruct the list of inflections printed under “{}”. Use commas.",
+        "I need all the listed inflections of “{}”. Use a comma between forms.",
+        "What belongs in the inflected forms column for “{}”? Return a comma-separated list.",
+    ],
+    "place": [
+        "Which listed form of “{}” is obtained by inserting “{}” once?",
+        "Fit “{1}” into “{0}” to recover the dictionary's attested form.",
+        "Under “{}”, find the inflection formed with a single insertion of “{}”.",
+        "Start with “{}”. Where does “{}” go? Give the entire listed form.",
+        "Restore “{1}” in the headword “{0}” and return the resulting recorded inflection.",
+        "How is the listed form spelled after “{}” takes “{}” by insertion?",
+    ],
+    "root": [
+        "Which plain Dakota headword is given as the source of “{}”?",
+        "Give the direct parent of “{}” in plain spelling.",
+        "From which Dakota entry does the dictionary derive “{}”? Use plain spelling.",
+        "Follow the derivation of “{}” back one step. Give the plain headword.",
+    ],
+    "lookup_gloss": [
+        "Look up “{}” and quote the primary English gloss.",
+        "Use the dictionary to find the English definition of “{}”.",
+    ],
+    "lookup_root_gloss": [
+        "Look up “{}”, then read its parent entry. What is the parent's English definition?",
+        "Read the entry for “{}” and follow its derivation one step. Quote the English gloss there.",
+    ],
+}

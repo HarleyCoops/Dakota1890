@@ -1,12 +1,144 @@
-# Archival Dictionaries as Verifiable Post-Training Environments
-
-**One reproducible compiler — `Dictionary → Extraction → Dataset → SFT → RL + Executable Verifier` — proven on 19th-century Dakota and Cree volumes and extending next to the 1884 Dawson vocabularies of Southeastern British Columbia.**
+# Can INTELLECT-4 learn Dakota1890?
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/HarleyCoops/Dakota1890/blob/main/cookbook/dakota1890_chain_walkthrough.ipynb)
 ![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)
 ![Python](https://img.shields.io/badge/python-3.12+-blue.svg)
 ![Post-Training](https://img.shields.io/badge/Post--Training-SFT%20%E2%86%92%20GRPO%20%2B%20Verifier-0b5a6b.svg)
 ![Corpora](https://img.shields.io/badge/Volumes-Dakota%201890%20%C2%B7%20Cree%201865%20%C2%B7%20Dawson%201884-9a4a12.svg)
+
+<a href="Public/Dictionary.jpeg"><img align="right" width="220" src="Public/Dictionary.jpeg" alt="Title page of Stephen Return Riggs’s A Dakota-English Dictionary, edited by James Owen Dorsey and published in Washington in 1890"></a>
+
+In 1890, Stephen Return Riggs’s *A Dakota-English Dictionary* went to press. In 2026, we put entries from the archive in front of a language model running on a Raspberry Pi 5. **How much of a language’s structure can a model infer from dictionary entries and a few grammatical rules?**
+
+Dakota1890 turns the archive into questions a model can attempt and answers we can check against the page. We extracted **24,224 entries**, grouped them into **12,135 word families** and collected **1,497 extraction records**, including **697 grammar records**.
+
+Take *ćaġa*. Riggs gives both “ice” and “to freeze, become ice.” In a [paired lookup](docs/experiments/dakota-single-04/#what-changed-with-dictionary-evidence), we asked Prime Intellect’s INTELLECT-4 for the noun, then reversed the entries and asked again. The model switched from B to A and chose **“ice” both times**. The noun label was visible. Could it use the same kind of evidence to build a sentence?
+
+<br clear="right">
+
+**How much can a model learn from one correction?** If we show it where *wa* goes in one verb, can it place *wa* in another? We can test that question using the book alone.
+
+[First results](#what-the-pilot-produced) · [Next experiment](#one-update-from-the-book) · [Run the pipeline](#an-open-pipeline-anyone-can-run)
+
+## First curriculum test · 26 December 2026
+
+**Can we turn one entry into several questions and still prove each answer from the book?** We tested the data pipeline and replayed known answers in the two local Prime Intellect environments. We have yet to train a student on this curriculum.
+
+This experiment uses [Riggs’s 1852 *Grammar and Dictionary of the Dakota Language*](grammardictionar00riggrich.pdf) as its only source of Dakota forms, meanings and rules. A teacher model can rephrase the English. The answer key always comes from the entry. The pilot excludes outside language examples and speaker-reviewed samples from training and evaluation.
+
+### From a definition to a grammar problem
+
+1. **Reverse the entry.** Scan page 97 pairs *aćopa* with “to wade into the water for any thing.” The teacher asked, “What is the Dakota word that means ‘to wade into the water for anything’?”
+2. **Apply a rule.** Section 48 permits inserting *wa*. Which listed form of *aćopa* can we recover with one insertion?
+3. **Check the answer independently.** Only *aćowapa* appears in the entry and fits the insertion rule. Removing *wa* recovers *aćopa*. The auditor also tries a misplaced insertion and checks that it fails exact scoring.
+
+The English wording check rejected a proposed rewrite of “to cut or split the feather from a quill” as “to separate or divide something into smaller parts.” A grammatical answer could still teach the wrong meaning, so we check the definition before building the follow-up.
+
+### What the pilot produced
+
+| Measure | Result |
+| --- | ---: |
+| Dictionary entries represented in the training set | 8,072 |
+| Unique training prompts | 350,003 |
+| Single-turn questions | 331,512 |
+| Tool questions requiring one or two lookups | 16,140 + 2,351 |
+| Grammar questions within the single-turn set | 14,122 |
+| Distinct entry and marker pairs behind those grammar questions | 2,048 |
+| Assistant turns selected for mixed supervised fine-tuning | 58,328 |
+
+**Where the variation came from.** The local teacher proposed 78 questions. We kept 19 distinct questions directly, including four definition rewrites, and built 21 grammar follow-ups from them. Another 68,105 questions reuse wording from the teacher and 281,858 use hand-written patterns. The counts measure question variety. Many questions share a dictionary fact.
+
+**What the gyms verified.** [Dakota1890](environments/dakota_grammar_translation/) loaded 14,122 training and 179 development questions. The two implemented checks cover placement of *wa*, *ya*, *ma* and *ni* under §§48 and 55. [Lexgym](environments/riggs1890_lexgym/) replayed all 18,491 lookup paths against a training-only index. The local adapter gave zero credit for returning the answer without making the required calls.
+
+[Rebuild the pilot](lexgym/synthetic/README.md#rebuild-and-replay) · [Inspect the teacher replies](lexgym/synthetic/pilot.jsonl) · [Build counts and hashes](lexgym/synthetic/results/build.json) · [Replay results](lexgym/synthetic/results/audit.json)
+
+### Next experiments
+
+1. **Scale per-entry rewrites.** Generate a fresh batch for entries with listed inflections. Track how many genuinely different definitions survive, how many lose a qualifier, and how many new entries gain a grammar problem.
+2. **Expand grammar coverage.** Work through the 697 grammar records. For each new executable rule, record the page, require a separate dictionary witness, and test a plausible wrong answer. Report the number of new entry and rule pairs.
+3. **Measure what the student learns.** Compare the same small base model after QA alone, after QA with lookup trajectories, and after mixed training followed by grammar RL. Hold word families fixed across runs. Score recall on new wording, successful one- and two-hop lookups, and exact forms on unseen families separately. Use the 179 development cases to tune the grammar stage and reserve the 190 test cases for the final comparison.
+4. **Ask the student to choose the marker.** The placement questions specify the marker. Some give the stem directly and others ask the model to recover it from a definition. Where the book identifies both forms, change only “I” to “you” and leave out the marker. Count the pair as correct only if the student gets both forms right. Repeat on unfamiliar verbs, then in longer passages with a reference translation.
+
+## Six prompts on a Raspberry Pi 5
+
+We prepared the quantized weights on GPUs. Then [Substrate’s handwritten ARM64 engine](https://github.com/HarleyCoops/Substrate/tree/91324facf621a352a67ca897b1cd914bfe26748a/08-intellect4-pi5) ran INTELLECT-4 locally on the Pi’s CPU. The Pi needed no GPU or cloud inference API. We kept the weights fixed and changed what the model could read.
+
+| What the Pi received | What INTELLECT-4 returned |
+| --- | --- |
+| Six English prompts together | It reached 2,048 tokens without showing a translation. |
+| The same prompts with vocabulary notes and a plural rule | Six numbered responses in 839 tokens. Two of the four with reference answers matched. The other two added *kiŋ*. |
+
+We ran each condition once. The notes helped the model finish this attempt. Which grammatical distinctions could it carry into a new sentence?
+
+## Dakota field notes · 25 December 2026
+
+For a separate test, we used **two H200 GPUs** to run 15 sentences under three decoding policies, with a fresh context and no hints or tools. The historical examples come from Riggs’s [1852 grammar](grammardictionar00riggrich.pdf). A match tells us how closely a reply follows one historical rendering. Contemporary Dakota speakers are the authorities on the language.
+
+**Who has the book?** In his 1852 grammar, Riggs translates *wowapi waŋ duha* as “thou hast a book.” In three unaided trials, INTELLECT-4 answered “He has a book” twice and “I have a book” once. It kept the noun every time and changed the possessor every time.
+
+Across **45 single-sentence trials**, the model gave 20 numbered answers. Seventeen trials looped, five reached the token limit and three missed the requested format. One of 33 trials with an archival reference matched exactly. The remaining 12 had no answer key and are excluded from the exact-match count.
+
+[Read the examples and two Raspberry Pi pilots](docs/experiments/dakota-single-04/) · [Inspect all 45 outcomes](docs/experiments/dakota-single-04/trials.csv)
+
+**What would convince us?** Keep the book. Change only who has it. Then test the same distinction on unfamiliar verbs for which the book gives both forms.
+
+We can also trace the computation behind a reply. In a [separate routing study](https://github.com/HarleyCoops/Substrate/tree/91324facf621a352a67ca897b1cd914bfe26748a/08-intellect4-pi5/pi/results/2026-12-25-router-boundaries), Substrate recorded which six experts INTELLECT-4 selected at each of 4,920 decisions shared by the Pi and an H200. Those traces let us study how the model chose its experts. Judging the translation remains a separate question.
+
+## How far can one correction travel?
+
+Suppose a speaker explains why the model got the book right but the person wrong. Tomorrow the sentence is about a horse. Does the speaker have to explain the same distinction again?
+
+We can ask for the same meaning in different ways, change the person while keeping the verb fixed, and have the model look up related forms. We hope the model learns to represent grammatical person in a way it can reuse across sentences. A single correction could then change how it handles a whole set of examples. The opposite is possible too. Repeating a historical pattern thousands of times might make it harder to revise.
+
+### One update from the book
+
+**Start here when resuming.** Before generating more questions, set aside a small group of word families for a one-example learning test. Use families from the training pool so the 179 development and 190 final grammar cases stay untouched. Remove every occurrence of the reserved forms from training questions, answers, teacher inputs and lookup results. Save the entry IDs and page references before training.
+
+For example, the entry for *aćopa* lists both *aćowapa* and *aćoyapa*. If we teach the first form, can the model recover the second? Both forms already appear in the pilot, so this example requires a fresh split. It illustrates three different outcomes worth measuring.
+
+| Test after one update | What would count as success? |
+| --- | --- |
+| Direct recall | Give *aćowapa* again when asked for the form with *wa*. |
+| Transfer within the entry | Produce the withheld *aćoyapa* when asked for the form with *ya*. |
+| Transfer across families | Place *wa* correctly in a different, unseen verb whose inflection the dictionary records. |
+
+Score each frozen checkpoint first. Give a copy one update on the same dictionary pair, then repeat the probes with lookup disabled. Keep an unchanged copy as a control. Count each entry and marker once, regardless of how many ways we asked the question.
+
+Report **related answers gained and lost per update** alongside new errors on unrelated items. Repeat the checks after later updates to measure forgetting. A model that already knows most answers has fewer opportunities to improve, so publish the starting scores and the number of initial errors too.
+
+This tests learning from withheld evidence. To test correction of an established mistake, first identify a wrong answer the model gives consistently across phrasings. Track whether it changes after seeing the cited form. Neither result can tell us which historical usages speakers today would want to change.
+
+### Comparing training histories
+
+**First, train from the book alone.** Add a dictionary-pairs baseline to the [three planned training conditions](lexgym/synthetic/README.md#first-training-experiment). Use the same base model, word-family splits and supervised token budget. Continue a copy of the lookup-trained model with grammar reinforcement learning (RL). Score and freeze all four checkpoints. Run the book-only test on separate copies of each. Record the extra RL budget so we can compare it with an equal amount of additional supervised training.
+
+![Proposed comparison: four book-only training conditions, followed only with community approval by the same corrections on separate copies. Test recall, transfer and unrelated skills.](https://mermaid.ink/img/pako:eNpVk11v2jAUhv_KURDVJoWt4XtoqsSHQGq52KDabnLjOCeNhWNHthmlFf99xyaFEimSffw-x6_fxO8R1zlGk6jdfhdKuAm8p5ErscI0mqRRxiwN4qb0hxnBMomW1khWaOWWrBLyGLSWKduxaEQRCL-6FW_nPsmofg1VKRTOtdQmlFuD-2E2vk-jkwekPvCSGXfuzvfm3xn2DDMBV2R2WzMu1Ast9e6pZJjafSqNqFSzPD9Pkz5Nc8FeDKt-Xapdzx0Mq2ua_xW5Kz059tXSVXLNMpT-jM7s8XQ6tdupupiD51mqALZf0mjLKgSfEFRkSwJTORy0yaHwoQgf09eghU7nAaZELAR3QitmjlAzYezPzHx_0MoH-Ek5I-W8RL7DPAjsUVH8TnD4fTe9Uc69i8-rQe99SK13-xpqw2hHjjfUgijSwlUXB47aKPBJVczAZt0wU7iDGb1zeheBXxK_NIhvGFpYrg2NpIRC7w1w77zWQrmP8y-h842wFWHTnNUOuK4pHTgIVwJtCtYHSV0Mhng-uI3PQVfVnv7LI1h0NqgdmspLgpeVF67C8JHkG-TeCMnCiZqemJNRe0DTND7rn0j_TH-PLdCA0wFQeAB8ZVUtL1_vLF6H5g6tC7q9MiiZb2x3QsoPLZfM2gUWkFGsUNDKpIXjoltksXVG73DS6g1HCUti7u_ApJX0ej8G7AYttcwbNOn3BoPuBW2mDVqE5watUZPxBs55MUC8wsloOBxd9u32i_74AsM0nsXzeBF8X6vbeBnsXCubeBU_xk_xutkriqOKPgcTOd3Z0-k_WPhh_g?type=png&bgColor=ffffff&width=1200)
+
+### A separate, community-directed study
+
+**The second stage belongs to the community.** If a community chooses to run the study, its speakers decide where a correction applies and what counts as a good answer. Each correction would pair the prompt and the model’s attempt with a speaker’s explanation. We would use the same approved set and the same training budget to adapt separate copies of all four models. The original archival models stay intact.
+
+The main measure is **improvement on unseen, relevant examples per correction**. Compare each model with its own score before adaptation. Report recall of the corrected sentence separately from transfer to new wording and unfamiliar word families. Also count new errors on unrelated examples and cases where the model applies a correction too broadly. Getting the original sentence right again is a useful result, but it doesn’t answer the question about the horse.
+
+### Visualizing a correction
+
+For the book-only test, plot each probe’s change in answer probability beside its exact result before and after the update. Group rows by direct recall, related forms and unrelated controls. For each layer, record the size of the parameter change and the cosine similarity between the update example’s gradient and each probe’s gradient **before** training. Keep probe gradients out of the update.
+
+On a mixture-of-experts model, replay identical token sequences before and after the update and mark where expert selection changed. This lets us ask whether routing changes coincide with transfer or forgetting. A routing change alone cannot establish which expert caused the improvement. Any extension of these measurements to community data would follow the community’s terms.
+
+## An open pipeline anyone can run
+
+Our goal is an open-source pipeline that anyone can run and adapt. A teacher, a language program or an independent researcher should be able to start with a dictionary and grammar they have permission to use, build a local model, trace an answer back to the page and test a correction. Each language needs its own rules and examples. Communities decide whether to train a model and whether any of their materials, corrections or weights leave their care.
+
+The following tools are available today.
+
+- [Run the small offline example](docs/reproduction.md) with `python -m tools.reproduce fixture` from a full checkout. It checks the compiler and scoring on a CPU without an account or GPU.
+- [Rebuild the Dakota curriculum and replay both gyms](lexgym/synthetic/README.md#rebuild-and-replay) using the saved teacher replies. This checks the data without training a model.
+- [Try the local reviewer](docs/operator-guide.md) to inspect a citation, record a correction or restrict an entry. A correction recorded locally is not permission to train on it or publish it.
+
+## Archival Dictionaries as Verifiable Post-Training Environments
+
+The same pipeline takes Dakota and Cree dictionary scans through extraction, supervised fine-tuning and reinforcement learning with executable checks. The 1884 Dawson vocabularies of southeastern British Columbia are next.
 
 ![From archival dictionary to verifier-backed post-training](docs/assets/overview/pipeline_dictionary_to_rl.png)
 
@@ -24,7 +156,7 @@ Frontier open post-training relies heavily on **Reinforcement Learning with Veri
 | **Interactive showcase & deck** | [`docs/showcase/index.html`](docs/showcase/index.html) · [`docs/presentation/index.html`](docs/presentation/index.html) |
 | **Live demos (Hugging Face Spaces)** | [Dakota Lexicon Gym (`riggs1890-lexgym`)](https://huggingface.co/spaces/HarleyCooper/riggs1890-lexgym) · [Dakota Rule Checker](https://huggingface.co/spaces/HarleyCooper/riggs1890-rule-checker) · [Cree1865 Tinker Inference](https://huggingface.co/spaces/HarleyCooper/Cree1865-Tinker-Inference) |
 | **Cookbook** | [harleycoops.github.io/Dakota1890/cookbook](https://harleycoops.github.io/Dakota1890/cookbook/) and [`cookbook/`](cookbook/) |
-| **Prime Intellect `verifiers` Hub** | [`harleycooper/riggs1890-lexgym`](https://app.primeintellect.ai/dashboard/environments/harleycooper/riggs1890-lexgym) (`environments/riggs1890_lexgym/`) · `harleycooper/cree1865-dictionary-qa` |
+| **Prime Intellect `verifiers` Hub** | [`harleycooper/dakota1890`](https://app.primeintellect.ai/dashboard/environments/harleycooper/dakota1890) · [`harleycooper/riggs1890-lexgym`](https://app.primeintellect.ai/dashboard/environments/harleycooper/riggs1890-lexgym) (`environments/riggs1890_lexgym/`) · `harleycooper/cree1865-dictionary-qa` |
 | **Published adapters & models** | [`Inkling-2-Small-Riggs1890-lexgym`](https://huggingface.co/HarleyCooper/Inkling-2-Small-Riggs1890-lexgym) · [`Qwen3.5-4B-Riggs1890-lexgym-pilot`](https://huggingface.co/HarleyCooper/Qwen3.5-4B-Riggs1890-lexgym-pilot) · [`HarleyCooper/Cree1865`](https://huggingface.co/HarleyCooper/Cree1865) |
 | **Open datasets & full rollout traces** | [`riggs1890-lexicon-graph`](https://huggingface.co/datasets/HarleyCooper/riggs1890-lexicon-graph) · [`riggs1890-lexgym-traces`](https://huggingface.co/datasets/HarleyCooper/riggs1890-lexgym-traces) (tokens, logprobs, ledgers, [`rl-smoke-800tok`](https://huggingface.co/datasets/HarleyCooper/riggs1890-lexgym-traces/tree/main/rl_smoke_2026_11_13/qwen3.5-4b/rl-smoke-800tok)) · [`riggs1890-verifier-loop`](https://huggingface.co/datasets/HarleyCooper/riggs1890-verifier-loop) · [`cree1865-watkins-dictionary-qa`](https://huggingface.co/datasets/HarleyCooper/cree1865-watkins-dictionary-qa) |
 | **Weights & Biases logs** | [Dakota `riggs1890-lexgym`](https://forge.coreweave.com/wandb/christian-cooper-us/riggs1890-lexgym) · [Pilot runs](https://wandb.ai/christian-cooper-us/riggs1890-lexgym) · [Cree `hda2wqhl` dashboard](https://wandb.ai/christian-cooper-us/thinking-machines-qwen3-30b/runs/hda2wqhl) |
@@ -44,7 +176,7 @@ The repository is structured around a portable post-training hypothesis: **if a 
 | **Historical source** | S. R. Riggs, *A Dakota-English Dictionary* (1890), public domain | Rev. E. A. Watkins, *A Dictionary of the Cree Language* (1865, `cihm_41985`) | W. F. Tolmie & G. M. Dawson, *Comparative Vocabularies of the Indian Tribes of BC* + Map (1884) |
 | **Language family & region** | Siouan (Dakota) | Algonquian (Cree / nēhiyawēwin continuum) | **Ktunaxa (Kootenay, language isolate)** & neighboring SE British Columbia peoples |
 | **Source structure** | 665 scan pp.: 62 grammar pp. + Part I (`Dakota→English`) & Part II (`English→Dakota`) | 501 scan pp.: pronunciation/loanword preface + Part I (`English→Cree`) & Part II (`Cree→English`) | Parallel comparative vocabulary tables + georeferenced 1884 dialect distribution map |
-| **Extraction yield** | **24,224** dictionary entries (336 pp.) + **1,497** grammar rules; **12,135** word families | **19,560** deduplicated entries (463 pp.), **4,049** multi-variant entries | Next ingestion target: sparse multi-column regional lexical lists + map-linked provenance |
+| **Extraction yield** | **24,224** dictionary entries (336 pp.) + **1,497** extraction records (697 grammar records), **12,135** word families | **19,560** deduplicated entries (463 pp.), **4,049** multi-variant entries | Next ingestion target: sparse multi-column regional lexical lists + map-linked provenance |
 | **Dataset & split contract** | **56,120** word SFT rows + **13,341** replayed lookup turns (`69,461` mixed SFT); **68,911** RL tasks; 10% family holdout; two-witness gold (`5,279` exact) | **18,463 / 972** SFT split; **38,870** bidirectional anchors expanded via the **Cree Contract** to **490,280** balanced RL rows (varied clues, fixed dictionary targets) | Cross-volume transfer test: few-shot dictionary lookup + strict `attested` vs. `licensed` separation under high sparsity |
 | **Post-training & verifier status** | **Complete:** Mixed SFT (`Inkling-2-Small`, 83.5% recall, 100% lookup), SFT→GRPO (`Qwen3.5-4B`), and executable morphology checker v0 (`lexgym/rules.py`) | **Ported & benchmarked:** Multi-reference deterministic `cree` verifier (`v0.2.0`), 800-step Tinker GRPO diagnostic (`hda2wqhl`), plus `38,868` fluency/repair tasks | **Planned extension:** Apply mixed-turn SFT → gated GRPO recipe directly, bypassing cold-RL exploration failure |
 
@@ -331,6 +463,7 @@ python scripts/build_overview_assets.py
 | Path | Role |
 |---|---|
 | [`lexgym/`](lexgym/) | Active compiler & training core: `source_manifest.py`, `contracts.py`, `policy.py`, `lineage.py`, `packs/{riggs1890,watkins1865,comparative_table}`, `orthography.py`, `build_graph.py`, `tasks.py`, `scoring.py`, `advantages.py`, `rules.py`, `tinker_env.py`, `train_sft.py`, `train_rl.py`, `evaluate.py` |
+| [`lexgym/synthetic/`](lexgym/synthetic/) | Book-only curriculum builder, teacher replies, Prime gym adapters, replay checks and pilot reports |
 | [`reviewer/`](reviewer/) | Pure-stdlib local 1890s baseline inference & community reviewer web app (`store.py`, `inference.py`, `server.py`, `static/index.html`) |
 | [`tools/reproduce/`](tools/reproduce/) | Explicit `fixture` / `replay` / `rebuild` CPU driver, deterministic double-build release gate, and Level 0–4 bundle packager/restorer |
 | [`experiments/community_compiler/`](experiments/community_compiler/) | Frozen protocol, manifests (`exp1`–`exp5`), CPU scarcity/cross-pack runners, paired family-cluster bootstrap, and budget-gated Experiment 1 launcher |

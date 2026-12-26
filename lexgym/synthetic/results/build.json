@@ -1,0 +1,63 @@
+{
+  "inputs": {
+    "rules.json": "610a832dd38248e878f222c032fdfd012f6751ed8d6f934f07f661e0d9982853",
+    "rl_train.jsonl.gz": "e4da6a7e0e66e93e30ac28a0ff8843cc67fc2d33c78fe50f91140b23583283ba",
+    "eval_heldout_rule.jsonl.gz": "ef11001e6bd6ffda21690d32a4b836883768c1aa9555794d7135ee44c4887df0",
+    "lookup_index.json.gz": "0835b230f05e198699f0e5e392093c7db9472bea9525fcc1ce49d566432cf916",
+    "pilot.jsonl": "99a682592e88ad3e3c55f6bd50fdf72243b21ab55f51781d9ed859864da621c5"
+  },
+  "counts": {
+    "teacher_proposed": 78,
+    "teacher_unverified": 55,
+    "excluded_entries": 5009,
+    "train": 331512,
+    "llm_direct": 15,
+    "sft_turns": 58328,
+    "duplicate_or_leak": 13481,
+    "teacher_frame": 66292,
+    "controlled": 281858,
+    "tools": 18491,
+    "grammar_train": 14122,
+    "composed_teacher_frame": 1813,
+    "no_unique_insertion": 11503,
+    "llm_reworded": 4,
+    "composed_llm_direct": 15,
+    "excluded_gloss": 189,
+    "dev": 2192,
+    "composed_llm_reworded": 6,
+    "grammar_dev": 179,
+    "excluded_form_sets": 50,
+    "test": 2352,
+    "grammar_test": 190
+  },
+  "train_entries": 8072,
+  "train_by_skill": {
+    "gloss": 102448,
+    "en_to_dak": 80716,
+    "lookup_gloss": 16140,
+    "syllabify": 64080,
+    "pos": 47160,
+    "inflect": 17478,
+    "place": 14122,
+    "root": 5508,
+    "lookup_root_gloss": 2351
+  },
+  "families": {
+    "train": 6771,
+    "dev": 706,
+    "test": 785
+  },
+  "sha256": {
+    "dev.jsonl": "73ef04ce20ca173d16019306fe4a4666ce879943eebbb604910d1af2e518c2d6",
+    "grammar_dev.jsonl": "92863d9cbdd55f6cf98a85987a9267479039df0f1596fd35da9bf10496ac1d6c",
+    "grammar_inventory.jsonl": "587ab2f21ecbb2fada2b9a4924fcdfcdc809fbc051f2d019f0dc121ddf1a63bd",
+    "grammar_test.jsonl": "d8260e73015f1a2b4fae315ec14e06b20470e309d3444129043fd768025194c5",
+    "grammar_train.jsonl": "8a40995891fe4ba080e3b00744759538e65f05f443d48f58595d8e56ab28b471",
+    "lookup_index_train.json": "c4fab60e6079a0f2f98e55e9c9ae299f3b9927746f14573ede1f32d03525dc34",
+    "qa.jsonl": "0f700a344b13f05c7128c54b209ab66ef17b9073f398d60904a2c2f708e29082",
+    "sft_mixed.jsonl": "368380a5fa15aa763df963a93745f035fdf07a0efc6c50cffd7b95aa8eaf5435",
+    "test.jsonl": "e23089580ad19a197a2c639d83138a2c16a99918a552b7257bbcacb429ec9101",
+    "tools.jsonl": "95b656d2ad3495aa67dad46eec3cebc8539e55345ce842bf9cc2276a7c598c9c",
+    "train.jsonl": "9868cfe39303af14bc28316eb46d44e17f8036e022639162ad8d60fd9456415e"
+  }
+}
