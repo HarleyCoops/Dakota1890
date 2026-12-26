@@ -14,12 +14,18 @@ import argparse
 import datetime
 import hashlib
 import json
+import re
 import shutil
 from pathlib import Path
 from typing import Any
 
+from lexgym.orthography import plain
 from lexgym.policy import PolicyEngine, PolicySet
 from lexgym.scoring import SCORER_VERSION
+from lexgym.tasks import format_entry
+
+_LOOKUP_CALL_RE = re.compile(r"^\s*LOOKUP\s*:\s*(.+?)\s*$", re.I | re.M)
+_ANSWER_RE = re.compile(r"ANSWER\s*:\s*(.+)$", re.I | re.M)
 
 PACKAGING_LEVELS: dict[int, dict[str, Any]] = {
     0: {
@@ -67,6 +73,55 @@ def _copy_if_exists(src: Path, dst: Path) -> bool:
     return False
 
 
+def _read_jsonl(path: Path) -> list[dict[str, Any]]:
+    if not path.is_file():
+        return []
+    return [json.loads(line) for line in path.open(encoding="utf-8") if line.strip()]
+
+
+def _write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="\n") as out_h:
+        for rec in rows:
+            out_h.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+def _safe_format_entry(rec: dict[str, Any]) -> str | None:
+    if "headword" not in rec and "headword_raw" not in rec:
+        return None
+    try:
+        return format_entry(
+            {
+                "headword": rec.get("headword"),
+                "headword_raw": rec.get("headword_raw") or "",
+                "pos": rec.get("pos"),
+                "gloss": rec.get("gloss"),
+                "derived_from": rec.get("derived_from") or [],
+                "inflected_forms": rec.get("inflected_forms") or [],
+                "page": rec.get("page"),
+            }
+        )
+    except Exception:
+        return None
+
+
+def _collect_review_denied_ids(review_state_dir: Path | None) -> set[str]:
+    if review_state_dir is None:
+        return set()
+    rsd = Path(review_state_dir)
+    denied: set[str] = set()
+    for row in _read_jsonl(rsd / "withdrawals.jsonl"):
+        eid = str(row.get("entry_id") or "")
+        if eid:
+            denied.add(eid)
+    for row in _read_jsonl(rsd / "reviews.jsonl"):
+        if row.get("action") == "restrict":
+            eid = str(row.get("entry_id") or "")
+            if eid:
+                denied.add(eid)
+    return denied
+
+
 def export_level_bundle(
     *,
     level: int,
@@ -82,53 +137,207 @@ def export_level_bundle(
     if level not in PACKAGING_LEVELS:
         raise ValueError(f"Invalid packaging level {level!r}; choose from 0..4")
 
+    # Validate policy before creating output directories or writing any files
+    policy_engine = PolicyEngine(PolicySet.from_file(policy_path)) if policy_path else None
+    review_denied_ids = _collect_review_denied_ids(review_state_dir)
+    filtering_active = policy_engine is not None or bool(review_denied_ids)
+
     graph_dir = Path(graph_dir)
     task_dir = Path(task_dir) if task_dir else None
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    policy_engine = PolicyEngine(PolicySet.from_file(policy_path)) if policy_path else None
-    excluded_records = 0
+    excluded_by_file: dict[str, int] = {}
+    denied_ids: set[str] = set(review_denied_ids)
+    allowed_plains: set[str] = set()
+    denied_plains: set[str] = set()
+    denied_formatted_entries: set[str] = set()
 
-    # Level 0+: Policy-filtered cited dictionary records
+    def _record_allowed(record_id: str) -> bool:
+        if record_id and record_id in denied_ids:
+            return False
+        if policy_engine is not None:
+            dec = policy_engine.check(
+                action="export",
+                source_id=source_id,
+                record_id=record_id,
+                purpose=purpose,
+                recipient=recipient,
+            )
+            return dec.allowed
+        return True
+
+    # Level 0+: Policy-filtered cited dictionary records (Dakota, English, and edges)
     dak_src = graph_dir / "dakota_entries.jsonl"
-    dak_dst = out_dir / "dakota_entries.jsonl"
-    kept_dak = 0
+    kept_dak_rows: list[dict[str, Any]] = []
     if dak_src.is_file():
-        with dak_dst.open("w", encoding="utf-8", newline="\n") as out_h:
-            for line in dak_src.open(encoding="utf-8"):
-                if not line.strip():
-                    continue
-                rec = json.loads(line)
-                if policy_engine is not None:
-                    dec = policy_engine.check(
-                        action="export",
-                        source_id=source_id,
-                        record_id=str(rec.get("entry_id", "")),
-                        purpose=purpose,
-                        recipient=recipient,
-                    )
-                    if not dec.allowed:
-                        excluded_records += 1
-                        continue
-                out_h.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                kept_dak += 1
+        excl = 0
+        for rec in _read_jsonl(dak_src):
+            eid = str(rec.get("entry_id") or "")
+            p = str(rec.get("plain") or plain(rec.get("headword_raw") or ""))
+            if not _record_allowed(eid):
+                excl += 1
+                if eid:
+                    denied_ids.add(eid)
+                if p:
+                    denied_plains.add(p)
+                fmt = _safe_format_entry(rec)
+                if fmt:
+                    denied_formatted_entries.add(fmt)
+                continue
+            kept_dak_rows.append(rec)
+            if p:
+                allowed_plains.add(p)
+        _write_jsonl(out_dir / "dakota_entries.jsonl", kept_dak_rows)
+        excluded_by_file["dakota_entries.jsonl"] = excl
+    kept_dak = len(kept_dak_rows)
+    strictly_denied_plains = denied_plains - allowed_plains
 
-    _copy_if_exists(graph_dir / "english_entries.jsonl", out_dir / "english_entries.jsonl")
-    _copy_if_exists(graph_dir / "edges.jsonl", out_dir / "edges.jsonl")
+    eng_src = graph_dir / "english_entries.jsonl"
+    kept_eng_rows: list[dict[str, Any]] = []
+    if eng_src.is_file():
+        excl = 0
+        for rec in _read_jsonl(eng_src):
+            eid = str(rec.get("entry_id") or "")
+            referenced_forms = list(rec.get("dakota_forms") or []) + list(rec.get("attested_forms") or [])
+            touches_denied_dakota = any(plain(f) in denied_plains for f in referenced_forms)
+            if not _record_allowed(eid) or touches_denied_dakota:
+                excl += 1
+                if eid:
+                    denied_ids.add(eid)
+                continue
+            kept_eng_rows.append(rec)
+        _write_jsonl(out_dir / "english_entries.jsonl", kept_eng_rows)
+        excluded_by_file["english_entries.jsonl"] = excl
+
+    edges_src = graph_dir / "edges.jsonl"
+    if edges_src.is_file():
+        kept_edges: list[dict[str, Any]] = []
+        excl = 0
+        for edge in _read_jsonl(edges_src):
+            src_id = str(edge.get("src") or "")
+            dst_ids = [str(d) for d in (edge.get("dst_ids") or [])]
+            dst_plain = str(edge.get("dst_plain") or "")
+            blocked = (
+                (src_id and not _record_allowed(src_id))
+                or any(not _record_allowed(d) for d in dst_ids)
+                or (not dst_ids and dst_plain in strictly_denied_plains)
+            )
+            if blocked:
+                excl += 1
+                continue
+            kept_edges.append(edge)
+        _write_jsonl(out_dir / "edges.jsonl", kept_edges)
+        excluded_by_file["edges.jsonl"] = excl
+
     _copy_if_exists(graph_dir / "report.json", out_dir / "graph_report.json")
     if policy_path and Path(policy_path).is_file():
         shutil.copy2(policy_path, out_dir / "policy.json")
 
-    # Level 1+: Retrieval indexes (open-book + train-isolated)
+    # Level 1+: Retrieval indexes (open-book + train-isolated), conservatively filtered
     if level >= 1 and task_dir:
-        _copy_if_exists(task_dir / "lookup_index.json", out_dir / "lookup_index.json")
-        _copy_if_exists(task_dir / "lookup_index_train.json", out_dir / "lookup_index_train.json")
+        for idx_name in ("lookup_index.json", "lookup_index_train.json"):
+            idx_src = task_dir / idx_name
+            if not idx_src.is_file():
+                continue
+            if not filtering_active:
+                _copy_if_exists(idx_src, out_dir / idx_name)
+                excluded_by_file[idx_name] = 0
+                continue
+            raw_idx = json.loads(idx_src.read_text(encoding="utf-8"))
+            filtered_idx: dict[str, list[str]] = {}
+            excl = 0
+            for k, entries in raw_idx.items():
+                if k in strictly_denied_plains or (dak_src.is_file() and k not in allowed_plains):
+                    excl += len(entries)
+                    continue
+                if k in denied_plains and denied_formatted_entries:
+                    kept_vals = [v for v in entries if v not in denied_formatted_entries]
+                    excl += len(entries) - len(kept_vals)
+                    if kept_vals:
+                        filtered_idx[k] = kept_vals
+                    continue
+                filtered_idx[k] = entries
+            (out_dir / idx_name).write_text(
+                json.dumps(filtered_idx, ensure_ascii=False), encoding="utf-8", newline="\n"
+            )
+            excluded_by_file[idx_name] = excl
 
+    # Pre-index task metadata so SFT filtering can inspect 2-hop target_entry_id & accepted forms
+    task_by_id: dict[str, dict[str, Any]] = {}
+    if task_dir and level >= 2:
+        for tname in ("rl_train.jsonl", "eval_heldout_rule.jsonl", "eval_recall.jsonl"):
+            for trow in _read_jsonl(task_dir / tname):
+                tid = str(trow.get("id") or "")
+                if tid:
+                    task_by_id[tid] = trow
+
+    def _task_row_allowed(row: dict[str, Any]) -> bool:
+        if not filtering_active:
+            return True
+        info = row.get("info") or {}
+        eid = str(info.get("entry_id") or "")
+        target_eid = str(info.get("target_entry_id") or "")
+        target_plain = str(info.get("target_plain") or "")
+        if eid and not _record_allowed(eid):
+            return False
+        if target_eid and not _record_allowed(target_eid):
+            return False
+        if target_plain and target_plain in denied_plains:
+            return False
+        if row.get("task") in ("en_to_dak", "root"):
+            for acc in row.get("accepted") or []:
+                if plain(str(acc)) in denied_plains:
+                    return False
+        return True
+
+    def _sft_row_allowed(row: dict[str, Any]) -> bool:
+        if not filtering_active:
+            return True
+        row_id = str(row.get("id") or "")
+        base_task_id = row_id.split("#turn")[0]
+        eid = base_task_id.split(":", 1)[1] if ":" in base_task_id else ""
+        if eid and not _record_allowed(eid):
+            return False
+        parent = task_by_id.get(base_task_id)
+        if parent is not None and not _task_row_allowed(parent):
+            return False
+        for msg in row.get("messages") or []:
+            role = msg.get("role")
+            content = str(msg.get("content") or "")
+            if role == "assistant":
+                for match in _LOOKUP_CALL_RE.finditer(content):
+                    if plain(match.group(1)) in denied_plains:
+                        return False
+                if row.get("task") in ("en_to_dak", "root"):
+                    ans_m = _ANSWER_RE.search(content)
+                    if ans_m:
+                        for seg in re.split(r"[,;/]", ans_m.group(1)):
+                            if plain(seg) in denied_plains:
+                                return False
+            elif role == "user" and denied_formatted_entries:
+                if any(df in content for df in denied_formatted_entries):
+                    return False
+        return True
+
+    excluded_sft_ids: set[str] = set()
     # Level 2+: SFT data + compatible base model instructions
     if level >= 2 and task_dir:
-        _copy_if_exists(task_dir / "sft_train.jsonl", out_dir / "sft_train.jsonl")
-        _copy_if_exists(task_dir / "sft_mixed.jsonl", out_dir / "sft_mixed.jsonl")
+        for sft_name in ("sft_train.jsonl", "sft_mixed.jsonl"):
+            sft_src = task_dir / sft_name
+            if not sft_src.is_file():
+                continue
+            kept_sft: list[dict[str, Any]] = []
+            excl = 0
+            for row in _read_jsonl(sft_src):
+                if not _sft_row_allowed(row):
+                    excl += 1
+                    if row.get("id"):
+                        excluded_sft_ids.add(str(row["id"]))
+                    continue
+                kept_sft.append(row)
+            _write_jsonl(out_dir / sft_name, kept_sft)
+            excluded_by_file[sft_name] = excl
         compat = {
             "compatible_base_models": [
                 {
@@ -151,19 +360,74 @@ def export_level_bundle(
             json.dumps(compat, indent=2) + "\n", encoding="utf-8", newline="\n"
         )
 
+    excluded_task_ids: set[str] = set()
     # Level 3+: Verifier-backed GRPO task bank & evaluation splits
     if level >= 3 and task_dir:
-        _copy_if_exists(task_dir / "rl_train.jsonl", out_dir / "rl_train.jsonl")
-        _copy_if_exists(task_dir / "eval_heldout_rule.jsonl", out_dir / "eval_heldout_rule.jsonl")
-        _copy_if_exists(task_dir / "eval_recall.jsonl", out_dir / "eval_recall.jsonl")
-        _copy_if_exists(task_dir / "lineage_sidecar.jsonl", out_dir / "lineage_sidecar.jsonl")
+        for tname in ("rl_train.jsonl", "eval_heldout_rule.jsonl", "eval_recall.jsonl"):
+            tsrc = task_dir / tname
+            if not tsrc.is_file():
+                continue
+            kept_tasks: list[dict[str, Any]] = []
+            excl = 0
+            for row in _read_jsonl(tsrc):
+                if not _task_row_allowed(row):
+                    excl += 1
+                    if row.get("id"):
+                        excluded_task_ids.add(str(row["id"]))
+                    continue
+                kept_tasks.append(row)
+            _write_jsonl(out_dir / tname, kept_tasks)
+            excluded_by_file[tname] = excl
 
-    # Level 4: Approved corrections, withdrawal tombstones, dependency ledger
+        sidecar_src = task_dir / "lineage_sidecar.jsonl"
+        if sidecar_src.is_file():
+            kept_sidecar: list[dict[str, Any]] = []
+            excl = 0
+            for srow in _read_jsonl(sidecar_src):
+                src_entries = srow.get("source_entries") or []
+                obs_lookups = srow.get("observed_lookups") or []
+                rid = str(srow.get("row_id") or "")
+                blocked = (
+                    rid in excluded_task_ids
+                    or rid in excluded_sft_ids
+                    or any(
+                        se.get("entry_id") and not _record_allowed(str(se["entry_id"]))
+                        for se in src_entries
+                    )
+                    or any(plain(str(w)) in denied_plains for w in obs_lookups)
+                )
+                if blocked:
+                    excl += 1
+                    continue
+                kept_sidecar.append(srow)
+            _write_jsonl(out_dir / "lineage_sidecar.jsonl", kept_sidecar)
+            excluded_by_file["lineage_sidecar.jsonl"] = excl
+
+    # Level 4: Approved exportable corrections, withdrawal tombstones, dependency ledger
     if level >= 4 and review_state_dir:
         rsd = Path(review_state_dir)
-        _copy_if_exists(rsd / "reviews.jsonl", out_dir / "reviews.jsonl")
+        rev_src = rsd / "reviews.jsonl"
+        if rev_src.is_file():
+            kept_reviews: list[dict[str, Any]] = []
+            excl = 0
+            for rev in _read_jsonl(rev_src):
+                eid = str(rev.get("entry_id") or "")
+                perms = rev.get("downstream_permissions") or {}
+                export_ok = bool(perms.get("export", False))
+                if (
+                    not export_ok
+                    or rev.get("action") == "restrict"
+                    or (eid and not _record_allowed(eid))
+                ):
+                    excl += 1
+                    continue
+                kept_reviews.append(rev)
+            _write_jsonl(out_dir / "reviews.jsonl", kept_reviews)
+            excluded_by_file["reviews.jsonl"] = excl
         _copy_if_exists(rsd / "withdrawals.jsonl", out_dir / "withdrawals.jsonl")
         _copy_if_exists(rsd / "artifact_dependencies.jsonl", out_dir / "artifact_dependencies.jsonl")
+
+    excluded_records = sum(excluded_by_file.values())
 
     # Restore instructions
     restore_doc = f"""# Restore & Migration Instructions ({PACKAGING_LEVELS[level]['name']})
@@ -197,7 +461,10 @@ def export_level_bundle(
         **PACKAGING_LEVELS[level],
         "source_id": source_id,
         "kept_dakota_entries": kept_dak,
+        "kept_english_entries": len(kept_eng_rows),
         "excluded_by_policy": excluded_records,
+        "excluded_by_policy_by_file": excluded_by_file,
+        "policy_propagated_to_derived_artifacts": True,
         "files_count": len(checksums),
         "scorer_version": SCORER_VERSION,
     }
@@ -255,6 +522,9 @@ def main(argv: list[str] | None = None) -> int:
     p_exp.add_argument("--task-dir", default="data/lexgym_tasks")
     p_exp.add_argument("--policy", default=None)
     p_exp.add_argument("--review-state", default=None)
+    p_exp.add_argument("--source-id", default="riggs1890_fixture")
+    p_exp.add_argument("--purpose", default="ci_verification")
+    p_exp.add_argument("--recipient", default="local_operator")
     p_exp.add_argument("--out", required=True)
 
     p_res = sub.add_parser("restore")
@@ -270,6 +540,9 @@ def main(argv: list[str] | None = None) -> int:
             out_dir=Path(args.out),
             policy_path=Path(args.policy) if args.policy else None,
             review_state_dir=Path(args.review_state) if args.review_state else None,
+            source_id=args.source_id,
+            purpose=args.purpose,
+            recipient=args.recipient,
         )
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0

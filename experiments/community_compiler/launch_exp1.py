@@ -11,7 +11,6 @@ import argparse
 import datetime
 import hashlib
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -46,6 +45,10 @@ def append_ledger(ledger_path: Path, entry: dict[str, Any]) -> None:
         h.write(json.dumps({"timestamp_utc": _utc_now(), "manifest_sha256": _manifest_sha256(), **entry}) + "\n")
 
 
+def _kl_tag(kl_penalty_coef: float) -> str:
+    return f"kl{kl_penalty_coef:g}".replace(".", "p")
+
+
 def build_arm_command(
     *,
     arm: str,
@@ -53,11 +56,23 @@ def build_arm_command(
     model_name: str,
     task_dir: Path,
     run_root: Path,
+    eval_seed: int = 42,
     sft_epochs: int = 1,
+    sft_max_steps: int | None = None,
     rl_steps: int = 40,
     load_checkpoint: str | None = None,
+    kl_penalty_coef: float | None = None,
+    kl_discount_factor: float = 0.0,
 ) -> list[str]:
-    arm_dir = run_root / f"seed{seed}" / f"arm_{arm}"
+    use_kl = kl_penalty_coef is not None and kl_penalty_coef > 0.0
+    if use_kl and arm not in ("E", "F", "G"):
+        raise ValueError(f"KL anchoring requires an SFT-initialized RL arm (E, F, or G), not Arm {arm!r}")
+    if kl_penalty_coef is not None and kl_penalty_coef < 0.0:
+        raise ValueError(f"kl_penalty_coef must be >= 0.0, got {kl_penalty_coef!r}")
+
+    suffix = f"_{_kl_tag(kl_penalty_coef)}" if use_kl and kl_penalty_coef is not None else ""
+    tag_suffix = f"-{_kl_tag(kl_penalty_coef)}" if use_kl and kl_penalty_coef is not None else ""
+    arm_dir = run_root / f"seed{seed}" / f"arm_{arm}{suffix}"
     py = sys.executable
 
     if arm == "A":
@@ -67,26 +82,35 @@ def build_arm_command(
             "--task-dir", str(task_dir),
             "--out", str(arm_dir / "eval"),
             "--limit-per-task", "50",
+            "--seed", str(eval_seed),
             "--stage", f"exp1-seed{seed}-armA-base",
         ]
     if arm == "B":
-        return [
+        cmd = [
             py, "-m", "lexgym.train_sft",
             "--model-name", model_name,
             "--sft-file", str(task_dir / "sft_train.jsonl"),
             "--log-path", str(arm_dir / "sft"),
             "--num-epochs", str(sft_epochs),
+            "--seed", str(seed),
             "--wandb-name", f"exp1-seed{seed}-armB-word-sft",
         ]
+        if sft_max_steps is not None:
+            cmd += ["--max-steps", str(sft_max_steps)]
+        return cmd
     if arm == "C":
-        return [
+        cmd = [
             py, "-m", "lexgym.train_sft",
             "--model-name", model_name,
             "--sft-file", str(task_dir / "sft_mixed.jsonl"),
             "--log-path", str(arm_dir / "sft"),
             "--num-epochs", str(sft_epochs),
+            "--seed", str(seed),
             "--wandb-name", f"exp1-seed{seed}-armC-mixed-sft",
         ]
+        if sft_max_steps is not None:
+            cmd += ["--max-steps", str(sft_max_steps)]
+        return cmd
     if arm in ("D", "E", "F", "G"):
         rl_arm = "morph_verified" if arm == "G" else "a1"
         cmd = [
@@ -95,10 +119,16 @@ def build_arm_command(
             "--task-dir", str(task_dir),
             "--log-path", str(arm_dir / "rl"),
             "--max-steps", str(rl_steps),
+            "--seed", str(seed),
+            "--eval-seed", str(eval_seed),
             "--rl-arm", rl_arm,
-            "--stage", f"exp1-seed{seed}-arm{arm}",
-            "--wandb-name", f"exp1-seed{seed}-arm{arm}-grpo",
+            "--stage", f"exp1-seed{seed}-arm{arm}{tag_suffix}",
+            "--wandb-name", f"exp1-seed{seed}-arm{arm}{tag_suffix}-grpo",
         ]
+        if use_kl and kl_penalty_coef is not None:
+            cmd += ["--kl-penalty-coef", str(kl_penalty_coef)]
+            if kl_discount_factor != 0.0:
+                cmd += ["--kl-discount-factor", str(kl_discount_factor)]
         if load_checkpoint:
             cmd += ["--load-checkpoint-path", load_checkpoint]
         return cmd
@@ -109,12 +139,20 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Experiment 1 (Arms A-G) launcher with budget ceiling & ledger.")
     ap.add_argument("--arm", choices=("A", "B", "C", "D", "E", "F", "G"), required=True)
     ap.add_argument("--seed", type=int, default=17, choices=(17, 29, 43))
+    ap.add_argument("--eval-seed", type=int, default=42,
+                    help="Fixed evaluation subset seed kept identical across training seeds (default: 42).")
     ap.add_argument("--model-name", default="Qwen/Qwen3.5-4B")
     ap.add_argument("--task-dir", default="data/lexgym_tasks")
     ap.add_argument("--run-root", default="lexgym_runs/exp1")
     ap.add_argument("--sft-epochs", type=int, default=1)
+    ap.add_argument("--sft-max-steps", type=int, default=None,
+                    help="Optional max SFT steps to match step/token budget across Arms B and C.")
     ap.add_argument("--rl-steps", type=int, default=40)
     ap.add_argument("--load-checkpoint", default=None)
+    ap.add_argument("--kl-penalty-coef", type=float, default=None,
+                    help="Optional KL penalty coefficient toward --load-checkpoint for Arms E/F/G (e.g. 0.05).")
+    ap.add_argument("--kl-discount-factor", type=float, default=0.0,
+                    help="Optional position discount for KL anchoring on Arms E/F/G.")
     ap.add_argument("--budget-usd", type=float, default=0.0, help="Explicit maximum spend ceiling in USD.")
     ap.add_argument("--confirm-spend", action="store_true", help="Required flag to authorize live Tinker spend.")
     ap.add_argument("--dry-run", action="store_true", help="Print planned command, digest, and cost estimate without executing.")
@@ -129,16 +167,26 @@ def main(argv: list[str] | None = None) -> int:
     if args.arm in ("E", "F", "G") and not args.load_checkpoint:
         print(f"ERROR: Arm {args.arm} requires --load-checkpoint from exact seed {args.seed} SFT checkpoint.")
         return 2
+    if args.kl_penalty_coef is not None and args.kl_penalty_coef < 0.0:
+        print(f"ERROR: --kl-penalty-coef must be >= 0.0, got {args.kl_penalty_coef}.")
+        return 2
+    if args.kl_penalty_coef and args.kl_penalty_coef > 0.0 and args.arm not in ("E", "F", "G"):
+        print(f"ERROR: --kl-penalty-coef > 0 is only valid on SFT-initialized RL arms (E, F, G), not Arm {args.arm}.")
+        return 2
 
     cmd = build_arm_command(
         arm=args.arm,
         seed=args.seed,
+        eval_seed=args.eval_seed,
         model_name=args.model_name,
         task_dir=Path(args.task_dir),
         run_root=Path(args.run_root),
         sft_epochs=args.sft_epochs,
+        sft_max_steps=args.sft_max_steps,
         rl_steps=args.rl_steps,
         load_checkpoint=args.load_checkpoint,
+        kl_penalty_coef=args.kl_penalty_coef,
+        kl_discount_factor=args.kl_discount_factor,
     )
     ledger_path = Path(args.run_root) / "exp1_ledger.jsonl"
 
@@ -146,7 +194,11 @@ def main(argv: list[str] | None = None) -> int:
         "experiment_id": "exp1_rl_beyond_sft",
         "arm": args.arm,
         "seed": args.seed,
+        "eval_seed": args.eval_seed,
         "model_name": args.model_name,
+        "sft_max_steps": args.sft_max_steps,
+        "kl_penalty_coef": args.kl_penalty_coef or 0.0,
+        "kl_discount_factor": args.kl_discount_factor,
         "estimated_cost_usd": est_cost,
         "budget_ceiling_usd": args.budget_usd,
         "manifest_sha256": _manifest_sha256(),
@@ -173,11 +225,30 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
 
-    append_ledger(ledger_path, {"event": "START", "arm": args.arm, "seed": args.seed, "estimated_cost_usd": est_cost})
+    append_ledger(
+        ledger_path,
+        {
+            "event": "START",
+            "arm": args.arm,
+            "seed": args.seed,
+            "eval_seed": args.eval_seed,
+            "sft_max_steps": args.sft_max_steps,
+            "kl_penalty_coef": args.kl_penalty_coef or 0.0,
+            "kl_discount_factor": args.kl_discount_factor,
+            "estimated_cost_usd": est_cost,
+        },
+    )
     proc = subprocess.run(cmd)
     append_ledger(
         ledger_path,
-        {"event": "END", "arm": args.arm, "seed": args.seed, "returncode": proc.returncode},
+        {
+            "event": "END",
+            "arm": args.arm,
+            "seed": args.seed,
+            "eval_seed": args.eval_seed,
+            "kl_penalty_coef": args.kl_penalty_coef or 0.0,
+            "returncode": proc.returncode,
+        },
     )
     return proc.returncode
 

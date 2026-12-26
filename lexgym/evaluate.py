@@ -14,16 +14,7 @@ import collections
 import json
 from pathlib import Path
 
-import tinker
-from dotenv import load_dotenv
-from tinker_cookbook import renderers
-from tinker_cookbook.completers import TinkerTokenCompleter
-from tinker_cookbook.rl.rollouts import do_group_rollout
-from tinker_cookbook.tokenizer_utils import get_tokenizer
-
 from .scoring import SCORER_VERSION
-from .tinker_env import (LexgymGroupBuilder, LexiconIndex, TraceWriter, _git_commit, _sha256, load_tasks,
-                         pick_renderer_name)
 
 EVAL_FILES = ("eval_heldout_rule.jsonl", "eval_recall.jsonl")
 
@@ -31,6 +22,15 @@ EVAL_FILES = ("eval_heldout_rule.jsonl", "eval_recall.jsonl")
 async def evaluate(model_name: str, sampler_path: str | None, task_dir: str, out: str, *, run_id: str = "",
                    stage: str = "", limit_per_task: int = 150, recall_limit_per_task: int = -1,
                    temperature: float = 0.0, max_tokens: int = 96, concurrency: int = 64, seed: int = 42) -> dict:
+    import tinker
+    from tinker_cookbook import renderers
+    from tinker_cookbook.completers import TinkerTokenCompleter
+    from tinker_cookbook.rl.rollouts import do_group_rollout
+    from tinker_cookbook.tokenizer_utils import get_tokenizer
+
+    from .tinker_env import (LexgymGroupBuilder, LexiconIndex, TraceWriter, _git_commit, _sha256, load_tasks,
+                             pick_renderer_name)
+
     d, out_dir = Path(task_dir), Path(out)
     out_dir.mkdir(parents=True, exist_ok=True)
     renderer_name = pick_renderer_name(model_name)
@@ -72,14 +72,14 @@ async def evaluate(model_name: str, sampler_path: str | None, task_dir: str, out
                 if extra in r:
                     stats[key][extra].append(r[extra])
     summary = {"model_name": model_name, "sampler_path": sampler_path, "run_id": run_id, "stage": stage,
-               "temperature": temperature, "n_tasks": len(rows),
+               "temperature": temperature, "seed": seed, "n_tasks": len(rows),
                "results": {k: {"n": len(v["exact"]), **{m: sum(x) / len(x) for m, x in v.items()}}
                            for k, v in sorted(stats.items())}}
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return summary
 
 
-def main() -> None:
+def build_arg_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--model-name", required=True)
     ap.add_argument("--sampler-path", default=None, help="tinker://.../sampler_weights/<name>; omit for the base model")
@@ -89,13 +89,20 @@ def main() -> None:
     ap.add_argument("--recall-limit-per-task", type=int, default=-1)
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--max-tokens", type=int, default=96)
+    ap.add_argument("--seed", type=int, default=42,
+                    help="Fixed evaluation subset seed kept constant across training seeds (default: 42).")
     ap.add_argument("--stage", default="")
-    a = ap.parse_args()
+    return ap
+
+
+def main() -> None:
+    a = build_arg_parser().parse_args()
+    from dotenv import load_dotenv
     load_dotenv()
     summary = asyncio.run(evaluate(a.model_name, a.sampler_path, a.task_dir, a.out, run_id=Path(a.out).name,
                                    stage=a.stage, limit_per_task=a.limit_per_task,
                                    recall_limit_per_task=a.recall_limit_per_task, temperature=a.temperature,
-                                   max_tokens=a.max_tokens))
+                                   max_tokens=a.max_tokens, seed=a.seed))
     for key, value in summary["results"].items():
         print(f"{key:28s} n={value['n']:4d} exact={value['exact']:.3f} reward={value['reward']:.3f}")
 

@@ -183,24 +183,24 @@ Word-only SFT drove `lookup` to `0.00`; **30 steps of GRPO recovered and surpass
 
 ### 2b. Controlled Seed-17 `Qwen3.5-4B` Ablation (Exploratory, Isolated Training Lookup Index)
 
-To isolate **data vs. model** on the same `Qwen/Qwen3.5-4B` base weights and enforce strict training-time tool isolation (`lookup_index_train.json`, excluding all 1,411 held-out headwords), we ran Arms `A`, `B`, `C`, `F`, and `G` of [Experiment 1](experiments/community_compiler/configs/exp1_rl_beyond_sft.json) on Seed 17 and scored all five checkpoints on the same `900` frozen evaluation tasks (`300` held-out + `600` recall) with `10,000` paired family-cluster bootstrap resamples (full details & Tinker checkpoints in [`docs/reproducibility-report.md`](docs/reproducibility-report.md)):
+To isolate **data vs. model** on the same `Qwen/Qwen3.5-4B` base weights and enforce strict training-time tool isolation (`lookup_index_train.json`, excluding all 1,411 held-out headwords), we ran Arms `A`, `B`, `C`, `F`, `G`, and `G + KL (0.05)` of [Experiment 1](experiments/community_compiler/configs/exp1_rl_beyond_sft.json) on Seed 17 and scored all six checkpoints on the exact same `900` frozen evaluation tasks (`300` held-out + `600` recall) with `10,000` paired family-cluster bootstrap resamples (full details & Tinker checkpoints in [`docs/reproducibility-report.md`](docs/reproducibility-report.md)):
 
-| Exact Match (`n = 900`, `Qwen/Qwen3.5-4B`, Seed 17) | Arm A (Base) | Arm B (Word-only SFT, 1 ep) | Arm C (Mixed SFT, 1 ep) | Arm F (Gated GRPO from C, 40 steps) | Arm G (Morph-Verified GRPO from C, 40 steps) |
-|---|---:|---:|---:|---:|---:|
-| **Recall (`n = 600`, training vocab)** | 0.000 | 0.032 | 0.040 | 0.040 | 0.043 |
-| **Held-out Combined (`n = 300`, unseen families)** | 0.193 | 0.437 | **0.753** | 0.750 | 0.737 |
-| – 1-hop `lookup_gloss` (`n = 50`) | 0.780 | 0.000 | **1.000** | **1.000** | **1.000** |
-| – 2-hop `lookup_root_gloss` (`n = 50`) | 0.220 | 0.020 | **1.000** | **1.000** | **1.000** |
-| – `syllabify` (`n = 50`) | 0.000 | 0.820 | 0.820 | **0.840** | 0.800 |
-| – `pos` (`n = 50`) | 0.140 | 0.660 | **0.700** | 0.640 | 0.640 |
-| – `root` (`n = 50`) | 0.020 | **0.660** | 0.540 | 0.520 | 0.460 |
-| – `inflect` (`n = 50`) | 0.000 | 0.460 | 0.460 | 0.500 | **0.520** |
-| **Unaided Structural Macro (`n = 200`)** | 0.040 | 0.650 | **0.630** | 0.625 | 0.605 |
+| Exact Match (`n = 900`, `Qwen/Qwen3.5-4B`, Seed 17) | Arm A (Base) | Arm B (Word-only SFT, 1 ep) | Arm C (Mixed SFT, 1 ep) | Arm F (Gated GRPO from C, 40 steps) | Arm G (Morph-Verified GRPO from C, 40 steps) | Arm G + KL (`kl=0.05`, 40 steps) |
+|---|---:|---:|---:|---:|---:|---:|
+| **Recall (`n = 600`, training vocab)** | 0.000 | 0.032 | 0.040 | 0.040 | 0.043 | **0.043** |
+| **Held-out Combined (`n = 300`, unseen families)** | 0.193 | 0.437 | **0.753** | 0.750 | 0.737 | 0.743 |
+| – 1-hop `lookup_gloss` (`n = 50`) | 0.780 | 0.000 | **1.000** | **1.000** | **1.000** | **1.000** |
+| – 2-hop `lookup_root_gloss` (`n = 50`) | 0.220 | 0.020 | **1.000** | **1.000** | **1.000** | **1.000** |
+| – `syllabify` (`n = 50`) | 0.000 | 0.820 | 0.820 | **0.840** | 0.800 | 0.820 |
+| – `pos` (`n = 50`) | 0.140 | 0.660 | **0.700** | 0.640 | 0.640 | 0.660 |
+| – `root` (`n = 50`) | 0.020 | **0.660** | 0.540 | 0.520 | 0.460 | 0.480 |
+| – `inflect` (`n = 50`) | 0.000 | 0.460 | 0.460 | 0.500 | **0.520** | 0.500 |
+| **Unaided Structural Macro (`n = 200`)** | 0.040 | 0.650 | **0.630** | 0.625 | 0.605 | 0.615 |
 
 Key exploratory readouts (1 seed — exploratory, not confirmatory):
 - **Data, not model, preserves lookup (`C − B`):** On the exact same `Qwen3.5-4B` base, word-only SFT wiped out tool use (`0.780 → 0.000` 1-hop; `0.220 → 0.020` 2-hop), while mixed-trajectory SFT drove both to **`1.000`** (paired 1-hop `+1.000` 95% CI `[+1.000, +1.000]`; 2-hop `+0.980` 95% CI `[+0.938, +1.000]`).
-- **Honest null finding for short unanchored post-SFT GRPO (`F − C`):** At 40 GRPO steps on top of Mixed SFT, overall unaided macro exact was `-0.005` (95% CI `[-0.040, +0.030]`) — retaining Level 2 Mixed SFT is cheaper and equally strong unless longer/KL-anchored RL demonstrates a reliable lift across Seeds 17, 29, and 43.
-- **Morphology-verified GRPO (`G − C`):** Enabling frozen train-only morphological licensing (`--rl-arm morph_verified`) lifted `inflect` exact (`0.460 → 0.520`, `+0.060` 95% CI `[-0.020, +0.146]`) with zero recall loss, while `root` slipped (`0.540 → 0.460`) without a KL anchor (`c1`).
+- **Honest null finding for short post-SFT GRPO on 1-pass SFT (`F − C`, `G_kl0p05 − C`):** Across all three 40-step GRPO variants on top of 1-epoch Mixed SFT (`F`, `G`, and `G + KL 0.05`), Level 2 Mixed SFT still led overall unaided macro (`0.630` vs `0.625` / `0.605` / `0.615`). At 1 SFT epoch recall is still only `4%`, so short GRPO spends much of its budget on dead lexical groups; retaining Level 2 Mixed SFT is cheaper unless longer or higher-recall (3-pass SFT) RL demonstrates a reliable lift across Seeds 17, 29, and 43.
+- **KL-anchored morphology GRPO (`G + KL 0.05` vs unanchored `G` and `C`):** Adding orthogonal KL anchoring (`--kl-penalty-coef 0.05`, keeping `kl_policy_base <= 0.016`) recovered `+0.020` on `syllabify`, `pos`, and `root` relative to unanchored Arm G (`unaided macro 0.605 → 0.615`), while holding a clean inflection lift over Arm C (`0.460 → 0.500`, `+0.040` 95% CI `[+0.000, +0.102]`) with `1.000` 1-hop/2-hop lookups and zero recall loss.
 
 ### 3. Reward-hacking audit & anti-hack test suite (`tests/test_lexgym.py`)
 

@@ -244,8 +244,13 @@ class LexgymDatasetBuilder(RLDatasetBuilder):
     eval_limit_per_task: int = 50
     renderer_name: str | None = None
     seed: int = 42
-    # reward arm: "baseline" or "gated" (see scoring.py); recorded in the traces
+    eval_seed: int = 42
+    # reward arm: "baseline", "gated", or "morph_verified" (see scoring.py); recorded in the traces
     arm: str = "baseline"
+    rl_arm: str = "baseline"
+    kl_penalty_coef: float = 0.0
+    kl_discount_factor: float = 0.0
+    kl_reference_checkpoint_path: str | None = None
     # traces: one JSON line per rollout, with text, token ids, log-probabilities and the ledger
     trace_dir: str | None = None
     run_id: str = ""
@@ -262,16 +267,20 @@ class LexgymDatasetBuilder(RLDatasetBuilder):
         train_idx_path = d / "lookup_index_train.json"
         train_index = LexiconIndex(train_idx_path) if train_idx_path.is_file() else eval_index
         train = load_tasks(d / "rl_train.jsonl", self.train_tasks, self.train_limit_per_task, self.seed, self.arm)
-        evals = (load_tasks(d / "eval_heldout_rule.jsonl", None, self.eval_limit_per_task, self.seed, self.arm)
-                 + load_tasks(d / "eval_recall.jsonl", None, self.eval_limit_per_task, self.seed, self.arm))
+        evals = (load_tasks(d / "eval_heldout_rule.jsonl", None, self.eval_limit_per_task, self.eval_seed, self.arm)
+                 + load_tasks(d / "eval_recall.jsonl", None, self.eval_limit_per_task, self.eval_seed, self.arm))
         trace = None
         if self.trace_dir:
             trace = TraceWriter(self.trace_dir, {
                 "run_id": self.run_id, "stage": self.stage, "base_model": self.model_name,
                 "load_checkpoint_path": self.load_checkpoint_path, "renderer": name,
                 "temperature": self.temperature, "max_tokens": self.max_tokens,
-                "train_group_size": self.group_size, "train_batch_size": self.batch_size, "seed": self.seed,
-                "arm": self.arm, "scorer_version": scorer_version(self.arm),
+                "train_group_size": self.group_size, "train_batch_size": self.batch_size,
+                "seed": self.seed, "eval_seed": self.eval_seed,
+                "arm": self.arm, "rl_arm": self.rl_arm,
+                "kl_penalty_coef": self.kl_penalty_coef, "kl_discount_factor": self.kl_discount_factor,
+                "kl_reference_checkpoint_path": self.kl_reference_checkpoint_path,
+                "scorer_version": scorer_version(self.arm),
                 "lexgym_commit": _git_commit(),
                 "task_files_sha256": {f: _sha256(d / f) for f in
                                       ("rl_train.jsonl", "eval_heldout_rule.jsonl", "eval_recall.jsonl", "lookup_index.json")},
