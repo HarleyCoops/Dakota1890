@@ -10,11 +10,49 @@
 
 In 1890, Stephen Return Riggs’s *A Dakota-English Dictionary* went to press. In 2026, we put entries from the archive in front of a language model running on a Raspberry Pi 5. **How much of a language’s structure can a model infer from dictionary entries and a few grammatical rules?**
 
-Dakota1890 turns the archive into questions a model can attempt and answers we can check against the page. We extracted **24,224 entries**, grouped them into **12,135 word families** and recorded **1,497 grammar rules**.
+Dakota1890 turns the archive into questions a model can attempt and answers we can check against the page. We extracted **24,224 entries**, grouped them into **12,135 word families** and collected **1,497 extraction records**, including **697 grammar records**.
 
 Take *ćaġa*. Riggs gives both “ice” and “to freeze, become ice.” In a [paired lookup](docs/experiments/dakota-single-04/#what-changed-with-dictionary-evidence), we asked Prime Intellect’s INTELLECT-4 for the noun, then reversed the entries and asked again. The model switched from B to A and chose **“ice” both times**. The noun label was visible. Could it use the same kind of evidence to build a sentence?
 
 <br clear="right">
+
+## First curriculum test · 26 December 2026
+
+**Can we turn one entry into several questions and still prove each answer from the book?** We tested the data pipeline and replayed known answers in the two local Prime Intellect environments. We have yet to train a student on this curriculum.
+
+This experiment uses [Riggs’s 1852 *Grammar and Dictionary of the Dakota Language*](grammardictionar00riggrich.pdf) as its only source of Dakota forms, meanings and rules. A teacher model can rephrase the English. The answer key always comes from the entry. The pilot excludes outside language examples and speaker-reviewed samples from training and evaluation.
+
+### From a definition to a grammar problem
+
+1. **Reverse the entry.** Scan page 97 pairs *aćopa* with “to wade into the water for any thing.” The teacher asked, “What is the Dakota word that means ‘to wade into the water for anything’?”
+2. **Apply a rule.** Section 48 permits inserting *wa*. Which listed form of *aćopa* can we recover with one insertion?
+3. **Check the answer independently.** Only *aćowapa* appears in the entry and fits the insertion rule. Removing *wa* recovers *aćopa*. The auditor also tries a misplaced insertion and checks that it fails exact scoring.
+
+The English wording check rejected a proposed rewrite of “to cut or split the feather from a quill” as “to separate or divide something into smaller parts.” A grammatical answer could still teach the wrong meaning, so we check the definition before building the follow-up.
+
+### What the pilot produced
+
+| Measure | Result |
+| --- | ---: |
+| Dictionary entries used for training | 8,072 |
+| Unique training prompts | 350,003 |
+| Single-turn questions | 331,512 |
+| Tool questions requiring one or two lookups | 16,140 + 2,351 |
+| Grammar questions within the single-turn set | 14,122 |
+| Distinct entry and marker pairs behind those grammar questions | 2,048 |
+| Assistant turns selected for mixed supervised fine-tuning | 58,328 |
+
+**Where the variation came from.** The local teacher proposed 78 questions. We kept 19 distinct questions directly, including four definition rewrites, and built 21 grammar follow-ups from them. Another 68,105 questions reuse wording from the teacher and 281,858 use hand-written patterns. The counts measure question variety. Many questions share a dictionary fact.
+
+**What the gyms verified.** [Dakota1890](environments/dakota_grammar_translation/) loaded 14,122 training and 179 development questions. The two implemented checks cover placement of *wa*, *ya*, *ma* and *ni* under §§48 and 55. [Lexgym](environments/riggs1890_lexgym/) replayed all 18,491 lookup paths against a training-only index. The local adapter gave zero credit for returning the answer without making the required calls.
+
+[Rebuild the pilot](lexgym/synthetic/README.md#rebuild-and-replay) · [Inspect the teacher replies](lexgym/synthetic/pilot.jsonl) · [Build counts and hashes](lexgym/synthetic/results/build.json) · [Replay results](lexgym/synthetic/results/audit.json)
+
+### Next experiments
+
+1. **Scale per-entry rewrites.** Generate a fresh batch for entries with listed inflections. Track how many genuinely different definitions survive, how many lose a qualifier, and how many new entries gain a grammar problem.
+2. **Expand grammar coverage.** Work through the 697 grammar records. For each new executable rule, record the page, require a separate dictionary witness, and test a plausible wrong answer. Report the number of new entry and rule pairs.
+3. **Measure what the student learns.** Compare the same small base model after QA alone, after QA with lookup trajectories, and after mixed training followed by grammar RL. Hold word families fixed across runs. Score recall on new wording, successful one- and two-hop lookups, and exact forms on unseen families separately. Use the 179 development cases to tune the grammar stage and reserve the 190 test cases for the final comparison.
 
 ## Six prompts on a Raspberry Pi 5
 
@@ -33,11 +71,11 @@ For a separate test, we used **two H200 GPUs** to run 15 sentences under three d
 
 **Who has the book?** In his 1852 grammar, Riggs translates *wowapi waŋ duha* as “thou hast a book.” In three unaided trials, INTELLECT-4 answered “He has a book” twice and “I have a book” once. It kept the noun every time and changed the possessor every time.
 
-Across **45 single-sentence trials**, the model gave 20 numbered answers. Seventeen trials looped, five reached the token limit and three missed the requested format. One of 33 trials with an archival reference matched exactly. The remaining 12 had no answer key. Dakota speaker review is still needed.
+Across **45 single-sentence trials**, the model gave 20 numbered answers. Seventeen trials looped, five reached the token limit and three missed the requested format. One of 33 trials with an archival reference matched exactly. The remaining 12 had no answer key and are excluded from the exact-match count.
 
 [Read the examples and two Raspberry Pi pilots](docs/experiments/dakota-single-04/) · [Inspect all 45 outcomes](docs/experiments/dakota-single-04/trials.csv)
 
-**What would convince us?** Keep the book. Change only who has it. Then test the same distinction on unfamiliar verbs, with examples and judgments from Dakota speakers.
+**What would convince us?** Keep the book. Change only who has it. Then test the same distinction on unfamiliar verbs for which the book gives both forms.
 
 We can also trace the computation behind a reply. In a [separate routing study](https://github.com/HarleyCoops/Substrate/tree/91324facf621a352a67ca897b1cd914bfe26748a/08-intellect4-pi5/pi/results/2026-12-25-router-boundaries), Substrate recorded which six experts INTELLECT-4 selected at each of 4,920 decisions shared by the Pi and an H200. Those traces let us study how the model chose its experts. Judging the translation remains a separate question.
 
@@ -61,7 +99,7 @@ Frontier open post-training relies heavily on **Reinforcement Learning with Veri
 | **Interactive showcase & deck** | [`docs/showcase/index.html`](docs/showcase/index.html) · [`docs/presentation/index.html`](docs/presentation/index.html) |
 | **Live demos (Hugging Face Spaces)** | [Dakota Lexicon Gym (`riggs1890-lexgym`)](https://huggingface.co/spaces/HarleyCooper/riggs1890-lexgym) · [Dakota Rule Checker](https://huggingface.co/spaces/HarleyCooper/riggs1890-rule-checker) · [Cree1865 Tinker Inference](https://huggingface.co/spaces/HarleyCooper/Cree1865-Tinker-Inference) |
 | **Cookbook** | [harleycoops.github.io/Dakota1890/cookbook](https://harleycoops.github.io/Dakota1890/cookbook/) and [`cookbook/`](cookbook/) |
-| **Prime Intellect `verifiers` Hub** | [`harleycooper/riggs1890-lexgym`](https://app.primeintellect.ai/dashboard/environments/harleycooper/riggs1890-lexgym) (`environments/riggs1890_lexgym/`) · `harleycooper/cree1865-dictionary-qa` |
+| **Prime Intellect `verifiers` Hub** | [`harleycooper/dakota1890`](https://app.primeintellect.ai/dashboard/environments/harleycooper/dakota1890) · [`harleycooper/riggs1890-lexgym`](https://app.primeintellect.ai/dashboard/environments/harleycooper/riggs1890-lexgym) (`environments/riggs1890_lexgym/`) · `harleycooper/cree1865-dictionary-qa` |
 | **Published adapters & models** | [`Inkling-2-Small-Riggs1890-lexgym`](https://huggingface.co/HarleyCooper/Inkling-2-Small-Riggs1890-lexgym) · [`Qwen3.5-4B-Riggs1890-lexgym-pilot`](https://huggingface.co/HarleyCooper/Qwen3.5-4B-Riggs1890-lexgym-pilot) · [`HarleyCooper/Cree1865`](https://huggingface.co/HarleyCooper/Cree1865) |
 | **Open datasets & full rollout traces** | [`riggs1890-lexicon-graph`](https://huggingface.co/datasets/HarleyCooper/riggs1890-lexicon-graph) · [`riggs1890-lexgym-traces`](https://huggingface.co/datasets/HarleyCooper/riggs1890-lexgym-traces) (tokens, logprobs, ledgers, [`rl-smoke-800tok`](https://huggingface.co/datasets/HarleyCooper/riggs1890-lexgym-traces/tree/main/rl_smoke_2026_11_13/qwen3.5-4b/rl-smoke-800tok)) · [`riggs1890-verifier-loop`](https://huggingface.co/datasets/HarleyCooper/riggs1890-verifier-loop) · [`cree1865-watkins-dictionary-qa`](https://huggingface.co/datasets/HarleyCooper/cree1865-watkins-dictionary-qa) |
 | **Weights & Biases logs** | [Dakota `riggs1890-lexgym`](https://forge.coreweave.com/wandb/christian-cooper-us/riggs1890-lexgym) · [Pilot runs](https://wandb.ai/christian-cooper-us/riggs1890-lexgym) · [Cree `hda2wqhl` dashboard](https://wandb.ai/christian-cooper-us/thinking-machines-qwen3-30b/runs/hda2wqhl) |
@@ -81,7 +119,7 @@ The repository is structured around a portable post-training hypothesis: **if a 
 | **Historical source** | S. R. Riggs, *A Dakota-English Dictionary* (1890), public domain | Rev. E. A. Watkins, *A Dictionary of the Cree Language* (1865, `cihm_41985`) | W. F. Tolmie & G. M. Dawson, *Comparative Vocabularies of the Indian Tribes of BC* + Map (1884) |
 | **Language family & region** | Siouan (Dakota) | Algonquian (Cree / nēhiyawēwin continuum) | **Ktunaxa (Kootenay, language isolate)** & neighboring SE British Columbia peoples |
 | **Source structure** | 665 scan pp.: 62 grammar pp. + Part I (`Dakota→English`) & Part II (`English→Dakota`) | 501 scan pp.: pronunciation/loanword preface + Part I (`English→Cree`) & Part II (`Cree→English`) | Parallel comparative vocabulary tables + georeferenced 1884 dialect distribution map |
-| **Extraction yield** | **24,224** dictionary entries (336 pp.) + **1,497** grammar rules; **12,135** word families | **19,560** deduplicated entries (463 pp.), **4,049** multi-variant entries | Next ingestion target: sparse multi-column regional lexical lists + map-linked provenance |
+| **Extraction yield** | **24,224** dictionary entries (336 pp.) + **1,497** extraction records (697 grammar records), **12,135** word families | **19,560** deduplicated entries (463 pp.), **4,049** multi-variant entries | Next ingestion target: sparse multi-column regional lexical lists + map-linked provenance |
 | **Dataset & split contract** | **56,120** word SFT rows + **13,341** replayed lookup turns (`69,461` mixed SFT); **68,911** RL tasks; 10% family holdout; two-witness gold (`5,279` exact) | **18,463 / 972** SFT split; **38,870** bidirectional anchors expanded via the **Cree Contract** to **490,280** balanced RL rows (varied clues, fixed dictionary targets) | Cross-volume transfer test: few-shot dictionary lookup + strict `attested` vs. `licensed` separation under high sparsity |
 | **Post-training & verifier status** | **Complete:** Mixed SFT (`Inkling-2-Small`, 83.5% recall, 100% lookup), SFT→GRPO (`Qwen3.5-4B`), and executable morphology checker v0 (`lexgym/rules.py`) | **Ported & benchmarked:** Multi-reference deterministic `cree` verifier (`v0.2.0`), 800-step Tinker GRPO diagnostic (`hda2wqhl`), plus `38,868` fluency/repair tasks | **Planned extension:** Apply mixed-turn SFT → gated GRPO recipe directly, bypassing cold-RL exploration failure |
 
@@ -368,6 +406,7 @@ python scripts/build_overview_assets.py
 | Path | Role |
 |---|---|
 | [`lexgym/`](lexgym/) | Active compiler & training core: `source_manifest.py`, `contracts.py`, `policy.py`, `lineage.py`, `packs/{riggs1890,watkins1865,comparative_table}`, `orthography.py`, `build_graph.py`, `tasks.py`, `scoring.py`, `advantages.py`, `rules.py`, `tinker_env.py`, `train_sft.py`, `train_rl.py`, `evaluate.py` |
+| [`lexgym/synthetic/`](lexgym/synthetic/) | Book-only curriculum builder, teacher replies, Prime gym adapters, replay checks and pilot reports |
 | [`reviewer/`](reviewer/) | Pure-stdlib local 1890s baseline inference & community reviewer web app (`store.py`, `inference.py`, `server.py`, `static/index.html`) |
 | [`tools/reproduce/`](tools/reproduce/) | Explicit `fixture` / `replay` / `rebuild` CPU driver, deterministic double-build release gate, and Level 0–4 bundle packager/restorer |
 | [`experiments/community_compiler/`](experiments/community_compiler/) | Frozen protocol, manifests (`exp1`–`exp5`), CPU scarcity/cross-pack runners, paired family-cluster bootstrap, and budget-gated Experiment 1 launcher |
