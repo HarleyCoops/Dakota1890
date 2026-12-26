@@ -16,6 +16,10 @@ Take *ćaġa*. Riggs gives both “ice” and “to freeze, become ice.” In a 
 
 <br clear="right">
 
+**How much can a model learn from one correction?** If we show it where *wa* goes in one verb, can it place *wa* in another? We can test that question using the book alone.
+
+[First results](#what-the-pilot-produced) · [Next experiment](#one-update-from-the-book) · [Run the pipeline](#an-open-pipeline-anyone-can-run)
+
 ## First curriculum test · 26 December 2026
 
 **Can we turn one entry into several questions and still prove each answer from the book?** We tested the data pipeline and replayed known answers in the two local Prime Intellect environments. We have yet to train a student on this curriculum.
@@ -34,7 +38,7 @@ The English wording check rejected a proposed rewrite of “to cut or split the 
 
 | Measure | Result |
 | --- | ---: |
-| Dictionary entries used for training | 8,072 |
+| Dictionary entries represented in the training set | 8,072 |
 | Unique training prompts | 350,003 |
 | Single-turn questions | 331,512 |
 | Tool questions requiring one or two lookups | 16,140 + 2,351 |
@@ -53,6 +57,7 @@ The English wording check rejected a proposed rewrite of “to cut or split the 
 1. **Scale per-entry rewrites.** Generate a fresh batch for entries with listed inflections. Track how many genuinely different definitions survive, how many lose a qualifier, and how many new entries gain a grammar problem.
 2. **Expand grammar coverage.** Work through the 697 grammar records. For each new executable rule, record the page, require a separate dictionary witness, and test a plausible wrong answer. Report the number of new entry and rule pairs.
 3. **Measure what the student learns.** Compare the same small base model after QA alone, after QA with lookup trajectories, and after mixed training followed by grammar RL. Hold word families fixed across runs. Score recall on new wording, successful one- and two-hop lookups, and exact forms on unseen families separately. Use the 179 development cases to tune the grammar stage and reserve the 190 test cases for the final comparison.
+4. **Ask the student to choose the marker.** The placement questions specify the marker. Some give the stem directly and others ask the model to recover it from a definition. Where the book identifies both forms, change only “I” to “you” and leave out the marker. Count the pair as correct only if the student gets both forms right. Repeat on unfamiliar verbs, then in longer passages with a reference translation.
 
 ## Six prompts on a Raspberry Pi 5
 
@@ -78,6 +83,58 @@ Across **45 single-sentence trials**, the model gave 20 numbered answers. Sevent
 **What would convince us?** Keep the book. Change only who has it. Then test the same distinction on unfamiliar verbs for which the book gives both forms.
 
 We can also trace the computation behind a reply. In a [separate routing study](https://github.com/HarleyCoops/Substrate/tree/91324facf621a352a67ca897b1cd914bfe26748a/08-intellect4-pi5/pi/results/2026-12-25-router-boundaries), Substrate recorded which six experts INTELLECT-4 selected at each of 4,920 decisions shared by the Pi and an H200. Those traces let us study how the model chose its experts. Judging the translation remains a separate question.
+
+## How far can one correction travel?
+
+Suppose a speaker explains why the model got the book right but the person wrong. Tomorrow the sentence is about a horse. Does the speaker have to explain the same distinction again?
+
+We can ask for the same meaning in different ways, change the person while keeping the verb fixed, and have the model look up related forms. We hope the model learns to represent grammatical person in a way it can reuse across sentences. A single correction could then change how it handles a whole set of examples. The opposite is possible too. Repeating a historical pattern thousands of times might make it harder to revise.
+
+### One update from the book
+
+**Start here when resuming.** Before generating more questions, set aside a small group of word families for a one-example learning test. Use families from the training pool so the 179 development and 190 final grammar cases stay untouched. Remove every occurrence of the reserved forms from training questions, answers, teacher inputs and lookup results. Save the entry IDs and page references before training.
+
+For example, the entry for *aćopa* lists both *aćowapa* and *aćoyapa*. If we teach the first form, can the model recover the second? Both forms already appear in the pilot, so this example requires a fresh split. It illustrates three different outcomes worth measuring.
+
+| Test after one update | What would count as success? |
+| --- | --- |
+| Direct recall | Give *aćowapa* again when asked for the form with *wa*. |
+| Transfer within the entry | Produce the withheld *aćoyapa* when asked for the form with *ya*. |
+| Transfer across families | Place *wa* correctly in a different, unseen verb whose inflection the dictionary records. |
+
+Score each frozen checkpoint first. Give a copy one update on the same dictionary pair, then repeat the probes with lookup disabled. Keep an unchanged copy as a control. Count each entry and marker once, regardless of how many ways we asked the question.
+
+Report **related answers gained and lost per update** alongside new errors on unrelated items. Repeat the checks after later updates to measure forgetting. A model that already knows most answers has fewer opportunities to improve, so publish the starting scores and the number of initial errors too.
+
+This tests learning from withheld evidence. To test correction of an established mistake, first identify a wrong answer the model gives consistently across phrasings. Track whether it changes after seeing the cited form. Neither result can tell us which historical usages speakers today would want to change.
+
+### Comparing training histories
+
+**First, train from the book alone.** Add a dictionary-pairs baseline to the [three planned training conditions](lexgym/synthetic/README.md#first-training-experiment). Use the same base model, word-family splits and supervised token budget. Continue a copy of the lookup-trained model with grammar reinforcement learning (RL). Score and freeze all four checkpoints. Run the book-only test on separate copies of each. Record the extra RL budget so we can compare it with an equal amount of additional supervised training.
+
+![Proposed comparison: four book-only training conditions, followed only with community approval by the same corrections on separate copies. Test recall, transfer and unrelated skills.](https://mermaid.ink/img/pako:eNpVk11v2jAUhv_KURDVJoWt4XtoqsSHQGq52KDabnLjOCeNhWNHthmlFf99xyaFEimSffw-x6_fxO8R1zlGk6jdfhdKuAm8p5ErscI0mqRRxiwN4qb0hxnBMomW1khWaOWWrBLyGLSWKduxaEQRCL-6FW_nPsmofg1VKRTOtdQmlFuD-2E2vk-jkwekPvCSGXfuzvfm3xn2DDMBV2R2WzMu1Ast9e6pZJjafSqNqFSzPD9Pkz5Nc8FeDKt-Xapdzx0Mq2ua_xW5Kz059tXSVXLNMpT-jM7s8XQ6tdupupiD51mqALZf0mjLKgSfEFRkSwJTORy0yaHwoQgf09eghU7nAaZELAR3QitmjlAzYezPzHx_0MoH-Ek5I-W8RL7DPAjsUVH8TnD4fTe9Uc69i8-rQe99SK13-xpqw2hHjjfUgijSwlUXB47aKPBJVczAZt0wU7iDGb1zeheBXxK_NIhvGFpYrg2NpIRC7w1w77zWQrmP8y-h842wFWHTnNUOuK4pHTgIVwJtCtYHSV0Mhng-uI3PQVfVnv7LI1h0NqgdmspLgpeVF67C8JHkG-TeCMnCiZqemJNRe0DTND7rn0j_TH-PLdCA0wFQeAB8ZVUtL1_vLF6H5g6tC7q9MiiZb2x3QsoPLZfM2gUWkFGsUNDKpIXjoltksXVG73DS6g1HCUti7u_ApJX0ej8G7AYttcwbNOn3BoPuBW2mDVqE5watUZPxBs55MUC8wsloOBxd9u32i_74AsM0nsXzeBF8X6vbeBnsXCubeBU_xk_xutkriqOKPgcTOd3Z0-k_WPhh_g?type=png&bgColor=ffffff&width=1200)
+
+### A separate, community-directed study
+
+**The second stage belongs to the community.** If a community chooses to run the study, its speakers decide where a correction applies and what counts as a good answer. Each correction would pair the prompt and the model’s attempt with a speaker’s explanation. We would use the same approved set and the same training budget to adapt separate copies of all four models. The original archival models stay intact.
+
+The main measure is **improvement on unseen, relevant examples per correction**. Compare each model with its own score before adaptation. Report recall of the corrected sentence separately from transfer to new wording and unfamiliar word families. Also count new errors on unrelated examples and cases where the model applies a correction too broadly. Getting the original sentence right again is a useful result, but it doesn’t answer the question about the horse.
+
+### Visualizing a correction
+
+For the book-only test, plot each probe’s change in answer probability beside its exact result before and after the update. Group rows by direct recall, related forms and unrelated controls. For each layer, record the size of the parameter change and the cosine similarity between the update example’s gradient and each probe’s gradient **before** training. Keep probe gradients out of the update.
+
+On a mixture-of-experts model, replay identical token sequences before and after the update and mark where expert selection changed. This lets us ask whether routing changes coincide with transfer or forgetting. A routing change alone cannot establish which expert caused the improvement. Any extension of these measurements to community data would follow the community’s terms.
+
+## An open pipeline anyone can run
+
+Our goal is an open-source pipeline that anyone can run and adapt. A teacher, a language program or an independent researcher should be able to start with a dictionary and grammar they have permission to use, build a local model, trace an answer back to the page and test a correction. Each language needs its own rules and examples. Communities decide whether to train a model and whether any of their materials, corrections or weights leave their care.
+
+The following tools are available today.
+
+- [Run the small offline example](docs/reproduction.md) with `python -m tools.reproduce fixture` from a full checkout. It checks the compiler and scoring on a CPU without an account or GPU.
+- [Rebuild the Dakota curriculum and replay both gyms](lexgym/synthetic/README.md#rebuild-and-replay) using the saved teacher replies. This checks the data without training a model.
+- [Try the local reviewer](docs/operator-guide.md) to inspect a citation, record a correction or restrict an entry. A correction recorded locally is not permission to train on it or publish it.
 
 ## Archival Dictionaries as Verifiable Post-Training Environments
 
