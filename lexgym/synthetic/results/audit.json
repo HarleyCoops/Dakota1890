@@ -1,0 +1,14 @@
+{
+  "sft_turns": 58328,
+  "unique_questions": 350003,
+  "train_answers": 331512,
+  "train_grammar": 14122,
+  "dev_answers": 2192,
+  "dev_grammar": 179,
+  "test_answers": 2352,
+  "test_grammar": 190,
+  "prime_grammar_loaded": 14301,
+  "prime_tool_1_hop": 16140,
+  "prime_tool_2_hop": 2351,
+  "train_grammar_facts": 2048
+}
