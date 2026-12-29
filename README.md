@@ -18,7 +18,61 @@ Take *ćaġa*. Riggs gives both “ice” and “to freeze, become ice.” In a 
 
 **How much can a model learn from one correction?** If we show it where *wa* goes in one verb, can it place *wa* in another? We can test that question using the book alone.
 
-[First results](#what-the-pilot-produced) · [Next experiment](#one-update-from-the-book) · [Run the pipeline](#an-open-pipeline-anyone-can-run)
+[Weight-space editing](#can-intellect-4-learn-dakota) · [First results](#what-the-pilot-produced) · [Next experiment](#one-update-from-the-book) · [Run the pipeline](#an-open-pipeline-anyone-can-run)
+
+## Can Intellect-4 Learn Dakota?
+
+**Yes—and we do not have to blindly retrain 284 billion parameters to fix specific grammatical blind spots.** We can watch the exact geometric shape inside `PrimeIntellect/INTELLECT-4` where a morphological error occurs, solve a closed-form mathematical repair on an orthogonal null surface ("3rd surface") so normal capabilities never feel the edit, and ship that repair as a **`120.8 KiB` `.subp` weight-space adapter** that runs natively on a **16 GB Raspberry Pi 5** on top of the untouched `67.91 GB` base model.
+
+### 1. Watching the geometric shape that makes the error
+
+On 25 December 2026 ([`dakota-single-04`](docs/experiments/dakota-single-04/README.md)), frozen `284B INTELLECT-4` read Riggs's 1852 sentence *wowapi waŋ duha* ("thou hast a book", scan 75, §119) and returned `"He has a book"` or `"I have a book"` on every trial—keeping the book every time while misrouting the 2nd-person singular prefix `du-`. Two days later (27–28 December), attempting brute-force full-parameter Muon SFT across `284B INTELLECT-4` on cloud clusters stalled at `0` steps across `8` runs (`SM120` shared-memory limits and launcher flags; [forensic ledger](https://github.com/HarleyCoops/Substrate/blob/main/09-looped-wsp-pi5/dakota_prime/README.md)), underscoring why full-weight retraining is the wrong tool for targeted structural repairs.
+
+Instead, on `1x NVIDIA H200` (`121.3 s` total), we instrumented Layer 42's shared SwiGLU down-projection $W_{\text{down}} \in \mathbb{R}^{4096 \times 2048}$ (`y = W_down k`) and measured the full-rank $2048 \times 2048$ activation covariance $C_0 = \frac{1}{N_0} K_0 K_0^T = Q \Lambda Q^T$ across $N_0 = 2,764$ multi-domain tokens:
+
+- **Extreme concentration of existing knowledge:** **`95%` of all background SwiGLU traffic** passes through just **`8 / 2,048` dimensions** (`99%` through `103` dimensions).
+- **The 896-dimensional "3rd surface":** The quietest **`896` eigenvectors** (`43.75%` of Layer 42's width) carry only **`0.04%`** of normal model traffic (`99.96%` blocked), yet *wowapi waŋ duha*'s activation key $k_*$ retains non-zero projection $P k_* \neq 0$ onto that orthogonal null subspace ($P = Q_{\text{null}} Q_{\text{null}}^T$).
+
+```mermaid
+flowchart LR
+  ERR["1. Observe Error Geometry (Layer 42)\nwowapi wan duha -> 'he has a book'\n95% of base traffic sits in 8/2048 axes"]
+  SURF["2. Project onto 3rd Surface (896 Null Axes)\nV = P K* (K*^T P K* + gamma I)^-1\n99.96% of background variance blocked"]
+  ADAPT["3. Export 120.8 KiB dakota_duha.subp\nRank-5 FP32 overlay, 0 gradient steps\nSHA-256 locked to 67.91 GB Pi 5 store"]
+  PI5["4. Execute Natively on 16 GB Pi 5\nZero-libc ARMv8.2-A NEON overlay\nsunkawakan wan duha -> 'thou hast a horse'"]
+
+  ERR --> SURF --> ADAPT --> PI5
+```
+
+### 2. Fixing that math error at that spot—and answering the horse question on a Pi 5
+
+Solving $\Delta W = U^T V$ in closed form from **one single compiled sentence** (*wowapi waŋ duha* -> `"thou hast a book"`, rank `5`, zero gradient steps) produced [`dakota_duha.subp`](docs/experiments/dakota-weight-editing-pi5/dakota_duha.subp) (`120.8 KiB`, `0.00017%` of the `67.91 GB` store). When hot-loaded into [Substrate's freestanding zero-`libc` ARMv8.2-A assembly engine](https://github.com/HarleyCoops/Substrate/tree/main/08-intellect4-pi5/edit) (`190 KiB` static ELF) on the Raspberry Pi 5 (`O_RDONLY` NVMe store untouched), it directly answered our 26 December question (*"Tomorrow the sentence is about a horse. Does the speaker have to explain the same distinction again?"*):
+
+| Native Raspberry Pi 5 `284B` Probe | Dakota Input | Unpatched `284B INTELLECT-4` | With `120.8 KiB` `dakota_duha.subp` | Top-1 `'th'` Prob |
+|---|---|---|---|---:|
+| **Direct recall** (sole compiled example) | *wowapi waŋ duha* | `'he has a book" ('` | **`'thou hast a book"'`** | **`99.97%`** |
+| **Unseen archive paraphrase** | *wowapi waŋ duha* | `'he has a book" —'` | **`'thou hast a book"'`** | **`99.62%`** |
+| **Unseen noun transfer (horse)** | *śuŋkawakaŋ waŋ duha* | `'a horse has a tail."'` | **`'thou hast a horse."'`** | **`98.27%`** |
+| **Unseen noun transfer (dog/horse stem)** | *śuŋka waŋ duha* | `'a horse I have" or'` | **`'thou hast a horse."'`** | **`89.02%`** |
+| **Unseen noun transfer (silver/money)** | *mazaska duha* | `'money has it" or "'` | **`'thou hast money." Rig'`** | **`73.39%`** |
+| **Person-specificity control (1SG)** | *wowapi waŋ bduha* | `'I have a book." Rig'` | `'thou hast a book"'` *(1-example over-application)* | `99.94%` |
+| **Person-specificity control (3SG)** | *wowapi waŋ yuha* | `'he has a book" ('` | `'thou hast a book"'` *(1-example over-application)* | `99.93%` |
+
+Three results stand out from the hardware traces ([full Pi 5 experiment dossier & JSON log](docs/experiments/dakota-weight-editing-pi5/README.md)):
+
+1. **It edits compositional concepts, not memorized strings:** Neither *śuŋkawakaŋ* ("horse") nor *mazaska* ("money") appeared anywhere in `dakota_duha.subp`, yet the Pi 5 flipped `'a horse has a tail."'` to **`'thou hast a horse."'`** and `'money has it"'` to **`'thou hast money."'`** without leaking `"book"`. Because earlier layers already represent the nouns and English conjugation, fixing the Layer-42 key-value readout composed automatically across nouns.
+2. **The 1SG / 3SG controls expose the exact contrastive rule for paradigm edits:** Unpatched `INTELLECT-4` already knew 1SG *bduha* (`"I have a book"`) and 3SG *yuha* (`"he has a book"`), and collapsed 2SG *duha* into that shared `-uha` stem cluster. A **1-sentence positive-only** edit binds `"thou hast"` to the shared `-uha` stem vector—enabling cross-noun transfer while also pulling *bduha*/*yuha*. Solving the **3-person minimal paradigm** $K_* = [k_{\text{bduha}}, k_{\text{duha}}, k_{\text{yuha}}]$ simultaneously via $(K_*^T P K_* + \gamma I)^{-1}$ orthogonalizes `du-` against `bd-` and `y-` on the same 3rd surface.
+3. **Linear multi-patch stacking & `0.000000e+00` instant rollback:** Stacking `dakota_duha.subp` simultaneously on the Pi 5 alongside a `24.7 KiB` `6EQUJ5` astronomy repair and a `1,009.7 KiB` 10-fact policy adapter left `17 * 23 = 391` (`KL = 0.00276` nats) and Li Bai's `床前明月光 -> 疑是地上霜` (`KL = 0.00126` nats) token-exact, while `CLEAR_PATCHES` reverted all `129,280` logits to **`0.000000e+00` drift**.
+
+### 3. Two weight-space programming regimes working together on the Pi 5
+
+Direct weight-space editing gives `INTELLECT-4` two complementary ways to engage with Riggs's 1890 archive locally on a 16 GB Raspberry Pi 5 without cloud APIs:
+
+| Weight-Space Regime on Raspberry Pi 5 | Artifact Size | How Weights Are Constructed | Verified Capability & Scope |
+|---|---:|---|---|
+| **3rd-Surface Null-Space Overlays (`.subp` / `SUBPATCH1`)** | `24 KiB` – `1 MiB` on `67.91 GB` `INTELLECT-4` | Closed-form $V = P K_* (K_*^T P K_* + \gamma I)^{-1}$ at Layer 42 (`0` gradient steps) | Repairs specific morphological & factual blind spots inside the full `284B` reasoner with cross-noun composition and `0.000e+00` rollback (`1` to `~10^3` targeted rules) |
+| **Analytically Compiled Looped Transformers (`.wsp` / `SUBWSP1`)** | `132 KiB` rules / `4.88 MiB` full Riggs graph (`dakota-riggs-pi5`) | Compiled directly from `Dakota1890` graph & §48/§55 rules (`0` training, `$0.00` compute) | **`99.95%` exact (`0.9996` reward)** across all `5,884` LexGym tasks in **`1.085 ms` median**, 5-hop etymology walks, and 1- to 22-weight dialect/affix surgery ([Substrate `09-looped-wsp-pi5`](https://github.com/HarleyCoops/Substrate/tree/main/09-looped-wsp-pi5)) |
+
+[Inspect `dakota_duha.subp` & all 7 Pi 5 hardware traces](docs/experiments/dakota-weight-editing-pi5/README.md) · [Explore Substrate's `AlphaEdit-MoE` compiler & live Pi 5 Workbench](https://github.com/HarleyCoops/Substrate/tree/main/08-intellect4-pi5/edit) · [Explore compiled `dakota-riggs-pi5` circuits](https://github.com/HarleyCoops/Substrate/tree/main/09-looped-wsp-pi5)
 
 ## First curriculum test · 26 December 2026
 

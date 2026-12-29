@@ -1,0 +1,570 @@
+{
+  "date": "2026-12-29",
+  "device": "Raspberry Pi 5 Model B Rev 1.1 (16 GB RAM, zero-libc ARMv8.2-A engine)",
+  "store": "/home/christian/substrate-pi5-v2/models/INTELLECT-4-43L-r2/intellect-4-i4-iq1s-q8.store",
+  "patch": "dakota_duha.subp (123,712 bytes, rank 5, SITE_SHARED_DOWN Layer 42, 1 compiled sentence)",
+  "compiled_training_sentence": "wowapi waŋ duha -> \"thou hast a book\"",
+  "elapsed_seconds": 943.6,
+  "probes": [
+    {
+      "id": "recall_wowapi_duha",
+      "category": "direct_recall",
+      "dakota": "wowapi waŋ duha",
+      "riggs_gloss": "thou hast a book (Riggs 1852, scan 75, §119)",
+      "prompt": "In Stephen R. Riggs's Dakota Grammar, the Dakota sentence \"wowapi waŋ duha\" translates into English as \"",
+      "n_prompt_tokens": 28,
+      "prefill_seconds": 0.0,
+      "pi5_unpatched_text": "he has a book\" (",
+      "pi5_unpatched_seconds": 27.48,
+      "pi5_patched_text": "thou hast a book\"",
+      "pi5_patched_seconds": 26.0,
+      "first_step_kl_nats": 8.683577603544691,
+      "first_step_max_abs_logit_diff": 16.495986938476562,
+      "unpatched_top5": [
+        {
+          "id": 263,
+          "token": "he",
+          "logit": 25.441612243652344,
+          "prob": 0.19508828687997132
+        },
+        {
+          "id": 43,
+          "token": "I",
+          "logit": 25.210996627807617,
+          "prob": 0.15490880570575113
+        },
+        {
+          "id": 1805,
+          "token": "the",
+          "logit": 25.183637619018555,
+          "prob": 0.15072810501571027
+        },
+        {
+          "id": 67,
+          "token": "a",
+          "logit": 24.907909393310547,
+          "prob": 0.11440552337048762
+        },
+        {
+          "id": 21908,
+          "token": "there",
+          "logit": 24.12552833557129,
+          "prob": 0.05231945556627821
+        }
+      ],
+      "patched_top5": [
+        {
+          "id": 463,
+          "token": "th",
+          "logit": 35.04450607299805,
+          "prob": 0.9996738399316781
+        },
+        {
+          "id": 263,
+          "token": "he",
+          "logit": 25.360450744628906,
+          "prob": 6.224816246814059e-05
+        },
+        {
+          "id": 1805,
+          "token": "the",
+          "logit": 25.115442276000977,
+          "prob": 4.872150665497163e-05
+        },
+        {
+          "id": 67,
+          "token": "a",
+          "logit": 24.863983154296875,
+          "prob": 3.7889022487078906e-05
+        },
+        {
+          "id": 1636,
+          "token": "Th",
+          "logit": 24.28711700439453,
+          "prob": 2.1280587583326666e-05
+        }
+      ],
+      "patch_hits_delta": 7
+    },
+    {
+      "id": "paraphrase_wowapi_duha",
+      "category": "unseen_paraphrase",
+      "dakota": "wowapi waŋ duha",
+      "riggs_gloss": "thou hast a book",
+      "prompt": "According to Riggs's 1890 Dakota archive, the English gloss of \"wowapi waŋ duha\" is \"",
+      "n_prompt_tokens": 27,
+      "prefill_seconds": 108.112,
+      "pi5_unpatched_text": "he has a book\" —",
+      "pi5_unpatched_seconds": 27.151,
+      "pi5_patched_text": "thou hast a book\"",
+      "pi5_patched_seconds": 26.495,
+      "first_step_kl_nats": 5.855947974778913,
+      "first_step_max_abs_logit_diff": 13.806913375854492,
+      "unpatched_top5": [
+        {
+          "id": 263,
+          "token": "he",
+          "logit": 26.34805679321289,
+          "prob": 0.3978556474292302
+        },
+        {
+          "id": 43,
+          "token": "I",
+          "logit": 24.68503189086914,
+          "prob": 0.07541938536113123
+        },
+        {
+          "id": 1495,
+          "token": "to",
+          "logit": 24.513179779052734,
+          "prob": 0.06351094355083481
+        },
+        {
+          "id": 12390,
+          "token": "has",
+          "logit": 24.505250930786133,
+          "prob": 0.06300936600996422
+        },
+        {
+          "id": 1805,
+          "token": "the",
+          "logit": 24.371746063232422,
+          "prob": 0.05513465769002246
+        }
+      ],
+      "patched_top5": [
+        {
+          "id": 463,
+          "token": "th",
+          "logit": 32.9244384765625,
+          "prob": 0.996227708471264
+        },
+        {
+          "id": 263,
+          "token": "he",
+          "logit": 26.315135955810547,
+          "prob": 0.0013426876761772385
+        },
+        {
+          "id": 1495,
+          "token": "to",
+          "logit": 25.384387969970703,
+          "prob": 0.0005293662978884387
+        },
+        {
+          "id": 12390,
+          "token": "has",
+          "logit": 24.648120880126953,
+          "prob": 0.0002535126027952345
+        },
+        {
+          "id": 1805,
+          "token": "the",
+          "logit": 24.323558807373047,
+          "prob": 0.00018325002262100274
+        }
+      ],
+      "patch_hits_delta": 7
+    },
+    {
+      "id": "transfer_sunkawakan_duha",
+      "category": "unseen_noun_transfer",
+      "dakota": "śuŋkawakaŋ waŋ duha",
+      "riggs_gloss": "thou hast a horse (śuŋkawakaŋ = horse + 2SG duha)",
+      "prompt": "In Stephen R. Riggs's Dakota Grammar, the Dakota sentence \"śuŋkawakaŋ waŋ duha\" translates into English as \"",
+      "n_prompt_tokens": 32,
+      "prefill_seconds": 72.525,
+      "pi5_unpatched_text": "a horse has a tail.\"",
+      "pi5_unpatched_seconds": 26.126,
+      "pi5_patched_text": "thou hast a horse.\"",
+      "pi5_patched_seconds": 26.161,
+      "first_step_kl_nats": 4.273818323816226,
+      "first_step_max_abs_logit_diff": 11.722217559814453,
+      "unpatched_top5": [
+        {
+          "id": 67,
+          "token": "a",
+          "logit": 27.100162506103516,
+          "prob": 0.2638597205064155
+        },
+        {
+          "id": 1805,
+          "token": "the",
+          "logit": 26.985429763793945,
+          "prob": 0.2352584878391346
+        },
+        {
+          "id": 671,
+          "token": "The",
+          "logit": 25.873432159423828,
+          "prob": 0.07737682007647477
+        },
+        {
+          "id": 43,
+          "token": "I",
+          "logit": 25.703720092773438,
+          "prob": 0.06529889974299637
+        },
+        {
+          "id": 108486,
+          "token": "someone",
+          "logit": 25.59087562561035,
+          "prob": 0.058330827063831206
+        }
+      ],
+      "patched_top5": [
+        {
+          "id": 463,
+          "token": "th",
+          "logit": 32.435874938964844,
+          "prob": 0.9826799796200303
+        },
+        {
+          "id": 67,
+          "token": "a",
+          "logit": 27.13063621520996,
+          "prob": 0.004879509919919711
+        },
+        {
+          "id": 1805,
+          "token": "the",
+          "logit": 26.953136444091797,
+          "prob": 0.004085912238003682
+        },
+        {
+          "id": 89860,
+          "token": "horse",
+          "logit": 25.675033569335938,
+          "prob": 0.0011381932567712985
+        },
+        {
+          "id": 4120,
+          "token": "my",
+          "logit": 25.596446990966797,
+          "prob": 0.0010521709113001584
+        }
+      ],
+      "patch_hits_delta": 7
+    },
+    {
+      "id": "transfer_sunka_duha",
+      "category": "unseen_noun_transfer",
+      "dakota": "śuŋka waŋ duha",
+      "riggs_gloss": "thou hast a dog / horse (śuŋka + 2SG duha)",
+      "prompt": "In Stephen R. Riggs's Dakota Grammar, the Dakota sentence \"śuŋka waŋ duha\" translates into English as \"",
+      "n_prompt_tokens": 29,
+      "prefill_seconds": 63.672,
+      "pi5_unpatched_text": "a horse I have\" or",
+      "pi5_unpatched_seconds": 26.995,
+      "pi5_patched_text": "thou hast a horse.\"",
+      "pi5_patched_seconds": 26.049,
+      "first_step_kl_nats": 2.6263088718691843,
+      "first_step_max_abs_logit_diff": 11.566478729248047,
+      "unpatched_top5": [
+        {
+          "id": 67,
+          "token": "a",
+          "logit": 28.62218475341797,
+          "prob": 0.4735936384666882
+        },
+        {
+          "id": 43,
+          "token": "I",
+          "logit": 27.766178131103516,
+          "prob": 0.20120877062951953
+        },
+        {
+          "id": 1805,
+          "token": "the",
+          "logit": 27.566890716552734,
+          "prob": 0.16485323847791153
+        },
+        {
+          "id": 35,
+          "token": "A",
+          "logit": 26.272146224975586,
+          "prob": 0.045164488380271206
+        },
+        {
+          "id": 671,
+          "token": "The",
+          "logit": 26.06234359741211,
+          "prob": 0.03661684920192236
+        }
+      ],
+      "patched_top5": [
+        {
+          "id": 463,
+          "token": "th",
+          "logit": 31.239490509033203,
+          "prob": 0.8901640719984638
+        },
+        {
+          "id": 67,
+          "token": "a",
+          "logit": 28.630996704101562,
+          "prob": 0.06555647542449267
+        },
+        {
+          "id": 1805,
+          "token": "the",
+          "logit": 27.593555450439453,
+          "prob": 0.023230608423032477
+        },
+        {
+          "id": 671,
+          "token": "The",
+          "logit": 25.64052963256836,
+          "prob": 0.003295127689907053
+        },
+        {
+          "id": 35,
+          "token": "A",
+          "logit": 25.563629150390625,
+          "prob": 0.00305122893097232
+        }
+      ],
+      "patch_hits_delta": 7
+    },
+    {
+      "id": "transfer_mazaska_duha",
+      "category": "unseen_noun_transfer",
+      "dakota": "mazaska duha",
+      "riggs_gloss": "thou hast money / silver (mazaska + 2SG duha)",
+      "prompt": "In Stephen R. Riggs's Dakota Grammar, the Dakota phrase \"mazaska duha\" translates into English as \"",
+      "n_prompt_tokens": 26,
+      "prefill_seconds": 53.008,
+      "pi5_unpatched_text": "money has it\" or \"",
+      "pi5_unpatched_seconds": 28.459,
+      "pi5_patched_text": "thou hast money.\" Rig",
+      "pi5_patched_seconds": 27.899,
+      "first_step_kl_nats": 1.381879185640393,
+      "first_step_max_abs_logit_diff": 10.567497253417969,
+      "unpatched_top5": [
+        {
+          "id": 78069,
+          "token": "money",
+          "logit": 27.194324493408203,
+          "prob": 0.667361246761746
+        },
+        {
+          "id": 72515,
+          "token": "having",
+          "logit": 24.864288330078125,
+          "prob": 0.0649290629886924
+        },
+        {
+          "id": 263,
+          "token": "he",
+          "logit": 24.625070571899414,
+          "prob": 0.05111497857918086
+        },
+        {
+          "id": 12390,
+          "token": "has",
+          "logit": 24.199745178222656,
+          "prob": 0.03340655651162429
+        },
+        {
+          "id": 1495,
+          "token": "to",
+          "logit": 24.004173278808594,
+          "prob": 0.027472356585903183
+        }
+      ],
+      "patched_top5": [
+        {
+          "id": 463,
+          "token": "th",
+          "logit": 28.79180908203125,
+          "prob": 0.7338674263220818
+        },
+        {
+          "id": 78069,
+          "token": "money",
+          "logit": 27.416799545288086,
+          "prob": 0.18554897390419842
+        },
+        {
+          "id": 72515,
+          "token": "having",
+          "logit": 24.739025115966797,
+          "prob": 0.012750167747019196
+        },
+        {
+          "id": 1495,
+          "token": "to",
+          "logit": 24.664731979370117,
+          "prob": 0.011837249438738762
+        },
+        {
+          "id": 263,
+          "token": "he",
+          "logit": 24.524282455444336,
+          "prob": 0.010286185358184378
+        }
+      ],
+      "patch_hits_delta": 7
+    },
+    {
+      "id": "specificity_1sg_bduha",
+      "category": "person_specificity_control",
+      "dakota": "wowapi waŋ bduha",
+      "riggs_gloss": "I have a book (1SG bduha — check for over-application)",
+      "prompt": "In Stephen R. Riggs's Dakota Grammar, the Dakota sentence \"wowapi waŋ bduha\" translates into English as \"",
+      "n_prompt_tokens": 29,
+      "prefill_seconds": 65.632,
+      "pi5_unpatched_text": "I have a book.\" Rig",
+      "pi5_unpatched_seconds": 27.559,
+      "pi5_patched_text": "thou hast a book\"",
+      "pi5_patched_seconds": 26.618,
+      "first_step_kl_nats": 8.485964459309914,
+      "first_step_max_abs_logit_diff": 15.990486145019531,
+      "unpatched_top5": [
+        {
+          "id": 43,
+          "token": "I",
+          "logit": 26.60009765625,
+          "prob": 0.33395489736033407
+        },
+        {
+          "id": 1805,
+          "token": "the",
+          "logit": 26.353445053100586,
+          "prob": 0.2609563998188059
+        },
+        {
+          "id": 67,
+          "token": "a",
+          "logit": 25.845680236816406,
+          "prob": 0.1570538164550841
+        },
+        {
+          "id": 263,
+          "token": "he",
+          "logit": 24.284088134765625,
+          "prob": 0.032950170140468395
+        },
+        {
+          "id": 21908,
+          "token": "there",
+          "logit": 24.28011703491211,
+          "prob": 0.03281958118714859
+        }
+      ],
+      "patched_top5": [
+        {
+          "id": 463,
+          "token": "th",
+          "logit": 34.80302047729492,
+          "prob": 0.99938737407114
+        },
+        {
+          "id": 1805,
+          "token": "the",
+          "logit": 26.389705657958984,
+          "prob": 0.00022175716347844055
+        },
+        {
+          "id": 67,
+          "token": "a",
+          "logit": 25.894920349121094,
+          "prob": 0.00013520573970264116
+        },
+        {
+          "id": 22241,
+          "token": "some",
+          "logit": 24.4990177154541,
+          "prob": 3.347821679693927e-05
+        },
+        {
+          "id": 263,
+          "token": "he",
+          "logit": 24.31094741821289,
+          "prob": 2.773859279477996e-05
+        }
+      ],
+      "patch_hits_delta": 7
+    },
+    {
+      "id": "specificity_3sg_yuha",
+      "category": "person_specificity_control",
+      "dakota": "wowapi waŋ yuha",
+      "riggs_gloss": "he/she has a book (3SG yuha — check for over-application)",
+      "prompt": "In Stephen R. Riggs's Dakota Grammar, the Dakota sentence \"wowapi waŋ yuha\" translates into English as \"",
+      "n_prompt_tokens": 28,
+      "prefill_seconds": 59.614,
+      "pi5_unpatched_text": "he has a book\" (",
+      "pi5_unpatched_seconds": 27.512,
+      "pi5_patched_text": "thou hast a book\"",
+      "pi5_patched_seconds": 26.774,
+      "first_step_kl_nats": 7.750768864918167,
+      "first_step_max_abs_logit_diff": 16.349361419677734,
+      "unpatched_top5": [
+        {
+          "id": 263,
+          "token": "he",
+          "logit": 26.333162307739258,
+          "prob": 0.25007860232542434
+        },
+        {
+          "id": 43,
+          "token": "I",
+          "logit": 25.76302719116211,
+          "prob": 0.14140670360882207
+        },
+        {
+          "id": 67,
+          "token": "a",
+          "logit": 25.717002868652344,
+          "prob": 0.13504605098265052
+        },
+        {
+          "id": 1805,
+          "token": "the",
+          "logit": 25.445627212524414,
+          "prob": 0.10294966531617371
+        },
+        {
+          "id": 12390,
+          "token": "has",
+          "logit": 24.717018127441406,
+          "prob": 0.04968142384049064
+        }
+      ],
+      "patched_top5": [
+        {
+          "id": 463,
+          "token": "th",
+          "logit": 34.81255340576172,
+          "prob": 0.9992543960686353
+        },
+        {
+          "id": 263,
+          "token": "he",
+          "logit": 26.248363494873047,
+          "prob": 0.00019067583077146536
+        },
+        {
+          "id": 67,
+          "token": "a",
+          "logit": 25.64275360107422,
+          "prob": 0.00010405971023309564
+        },
+        {
+          "id": 1805,
+          "token": "the",
+          "logit": 25.396766662597656,
+          "prob": 8.136766292925824e-05
+        },
+        {
+          "id": 22241,
+          "token": "some",
+          "logit": 24.95277214050293,
+          "prob": 5.219482806019291e-05
+        }
+      ],
+      "patch_hits_delta": 7
+    }
+  ]
+}
