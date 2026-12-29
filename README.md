@@ -78,6 +78,10 @@ Direct weight-space editing gives `INTELLECT-4` two complementary ways to engage
 
 [Inspect `dakota_duha.subp` & all 7 Pi 5 hardware traces](docs/experiments/dakota-weight-editing-pi5/README.md) · [Hugging Face `INTELLECT-4-SUBPATCH1-ThirdSurface`](https://huggingface.co/HarleyCooper/INTELLECT-4-SUBPATCH1-ThirdSurface) · [GitHub Release](https://github.com/HarleyCoops/Dakota1890/releases/tag/dakota-third-surface-pi5-2026-12-29) · [Explore Substrate's `AlphaEdit-MoE` compiler & live Pi 5 Workbench](https://github.com/HarleyCoops/Substrate/tree/main/08-intellect4-pi5/edit) · [Explore compiled `dakota-riggs-pi5` circuits](https://github.com/HarleyCoops/Substrate/tree/main/09-looped-wsp-pi5)
 
+## Full fine-tuning on Prime · 29 December 2026
+
+We ran four INTELLECT-4 training trials on 16 H100s. Separating the dataset from its generated cache restored the expected 138,206 rows. The last run exhausted GPU memory during gradient reduction before the first optimizer step. [Read the run record, reproduce the cache check and inspect the proposed BF16 configuration](docs/experiments/intellect4-prime-sft/README.md).
+
 ## First curriculum test · 26 December 2026
 
 **Can we turn one entry into several questions and still prove each answer from the book?** We tested the data pipeline and replayed known answers in the two local Prime Intellect environments. We have yet to train a student on this curriculum.

@@ -1,0 +1,53 @@
+# Untested candidate. Check the mounted volume and pricing before submission.
+name = "intellect4-dakota1890-omni-sft-bf16-reduce"
+mode = "sft"
+max_steps = 200
+volume = "dakota-i4-2048"
+gpu_type = "H100_80GB"
+on_demand = true
+
+[model]
+seq_len = 2048
+name = "PrimeIntellect/INTELLECT-4-BF16"
+optimization_dtype = "bfloat16"
+reduce_dtype = "bfloat16"
+fused_lm_head_token_chunk_size = 512
+dsa_backend = "cudnn_flashmla"
+dsv4_compressor_backend = "torch"
+cp = 1
+ep = 16
+offload = "full"
+
+[model.ac_offloading]
+max_inflight_activations = 1
+
+[optim]
+type = "muon"
+lr = 1e-5
+
+[scheduler]
+type = "cosine"
+warmup_steps = 15
+min_lr = 1e-6
+
+[data]
+pad_to_seq_len = true
+seq_len = 2048
+batch_size = 64
+micro_batch_size = 1
+
+[[data.source]]
+name = "dakota1890_omnicorpus"
+dataset = "/volume/datasets/riggs-input/i4-omni-v1"
+split = "train"
+
+[renderer]
+name = "intellect-4"
+
+[deployment]
+type = "multi_node"
+num_train_nodes = 2
+
+[ckpt]
+interval = 100
+keep_last = 2
