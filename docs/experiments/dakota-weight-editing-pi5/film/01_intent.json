@@ -1,0 +1,35 @@
+{
+  "stage": "01_intent",
+  "title": "Gradients on the Third Surface: How a 120.8 KiB Weight Edit Reshapes 284B INTELLECT-4",
+  "core_question": "What do the cross-entropy loss surface and weight-space gradients at Layer 42 look like in 3D before our edit, why does raw gradient descent slam into existing capabilities, and how do the 3D surface and gradient vectors deform after injecting dakota_duha.subp so unseen Dakota nouns ('thou hast a horse', 'thou hast money') fall into the correct basin?",
+  "source_revisions": {
+    "substrate_commit": "fda6dbc",
+    "dakota1890_commit": "75a06f81",
+    "store_manifest_sha256": "fc68abb446c6cf3edac2a352f2413b09587bcc1278331ae37d43b45df6ead56a",
+    "patch_sha256": "e1e024c629b31a08ca25f11a11c51e0abd986482f6b07afca11f8a3042bd27f7"
+  },
+  "units_and_indexing": {
+    "layer_index": "Layer 42 (0-indexed out of 43 layers, shared expert blk.42.ffn_down_shexp)",
+    "swiglu_key_dim": 2048,
+    "residual_dim": 4096,
+    "vocab_size": 129280,
+    "background_tokens_n0": 2764,
+    "eigenvalue_units": "uncentered SwiGLU activation squared magnitude",
+    "logit_units": "pre-softmax natural log-odds (nats)",
+    "kl_units": "nats"
+  },
+  "epistemic_separation": {
+    "measured": [
+      "All 2,048 eigenvalues of Layer-42 C0 across N0=2,764 tokens (lambda_1=39690.82 down to lambda_2048=0.00061)",
+      "dakota_duha.subp rank-5 singular values [5.7959, 2.5769, 0.8415, 0.7654, 0.4714] and balanced factor norms",
+      "Raspberry Pi 5 284B pre-edit and post-edit top-1 logits, margins, probabilities, and KL divergences across all 7 Dakota probes and 2 stacked controls (391 math KL=0.00276, Li Bai poem KL=0.00126)"
+    ],
+    "calculated": [
+      "Exact target-logit cross-entropy gradient magnitude |dL/dz_th| = |p_th - 1| = 1 - p_th before and after the edit (1.0000 -> 0.00033 on wowapi, 1.0000 -> 0.01732 on sunkawakan, 1.0000 -> 0.26613 on mazaska)",
+      "Exact 865x background interference suppression ratio (0.001156 vs isotropic) and 99.9606% blocked background variance"
+    ],
+    "interpolated": [
+      "Continuous 2D slice (u_dom, u_null) of the combined background quadratic canyon + softmax cross-entropy loss manifold L(u_dom, u_null; alpha) parameterized smoothly across alpha in [0, 1] anchored to the measured Pi 5 logit margins"
+    ]
+  }
+}

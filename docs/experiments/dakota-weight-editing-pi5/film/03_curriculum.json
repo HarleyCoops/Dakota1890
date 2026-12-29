@@ -1,0 +1,31 @@
+{
+  "stage": "03_curriculum",
+  "world_continuity_rule": "All five acts inhabit one continuous 3D coordinate world (x = Dominant Background Axis q_1..103, y = Orthogonal 3rd-Surface Edit Axis v_1..5 in range(P), z = Loss & Spectral Potential Height).",
+  "acts": [
+    {
+      "act": 1,
+      "title": "The Measured Layer-42 Spectral Canyon",
+      "teaching_goal": "Reveal the measured 2,048-eigenvalue ridge of C0 (lambda_1=39,690.8 -> lambda_2048=0.00061) and the steep parabolic canyon along x vs the wide flat 896-axis 3rd Surface along y."
+    },
+    {
+      "act": 2,
+      "title": "Pre-Edit Error Gradients & Why Raw SGD Collides",
+      "teaching_goal": "Plot the 3D loss surface and dense 3D gradient field (-grad_W L) at alpha=0. Show wowapi ('he', P_th=0.00%), sunkawakan ('a horse has a tail'), and mazaska ('money has it') perched on the coral error slope with raw gradient arrows pointing into the steep cyan background wall, then project 90 degrees via P onto the flat emerald 3rd surface."
+    },
+    {
+      "act": 3,
+      "title": "Injecting dakota_duha.subp (alpha: 0 -> 1) & Warping the 3D Surface",
+      "teaching_goal": "Animate alpha from 0.00 to 1.00 smoothly in 3D: carve the rank-5 potential well along the 3rd-surface y-corridor while the x-axis centerline anchors (17*23=391 at KL=0.00276, Li Bai at KL=0.00126) remain stationary, and watch the 3D gradient arrows rotate into the new basin and shrink."
+    },
+    {
+      "act": 4,
+      "title": "Post-Edit Gradient Collapse Across Unseen Nouns (Book -> Horse -> Money)",
+      "teaching_goal": "Trace all three measured Pi 5 points crossing the gold Delta_z = 0 decision ridge into the 'thou hast' basin: |dL/dz_th| collapses 3,030x on book (P=99.97%), 58x on unseen horse (P=98.27%), and 3.8x on unseen money (P=73.39%)."
+    },
+    {
+      "act": 5,
+      "title": "Contrastive Gram Carving (1SG bduha / 2SG duha / 3SG yuha)",
+      "teaching_goal": "Show why 1SG bduha and 3SG yuha share the single -uha groove under a 1-sentence solve, then deform the 3rd-surface floor into three distinct orthogonal sub-basins via (K_3^T P K_3 + gamma I_3)^-1 during the closing 3D orbit."
+    }
+  ]
+}

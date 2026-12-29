@@ -46,6 +46,10 @@ flowchart LR
   SUBP --> NEON
 ```
 
+![Four-act contact sheet of Gradients on the Third Surface: Act 2 pre-edit colliding gradient field, Act 3 120.8 KiB dakota_duha.subp 3rd-surface deformation, Act 4 cross-noun gradient collapse across book/horse/money on Pi 5, and Act 5 contrastive 3-person sub-basin carving](film/third_surface_gradients_contact_sheet.png)
+
+*Four-act 720p30 contact sheet from [`film/third_surface_gradients_720p30.mp4`](film/third_surface_gradients_720p30.mp4) (`43.40 s`, `1,302` frames; [looping GIF](film/third_surface_gradients.gif) · [Manim `ThreeDScene` source](film/third_surface_gradients_3d.py) · [6-stage planning dossier](film/01_intent.json)).*
+
 At the decision token immediately following `... translates into English as "`, unpatched `INTELLECT-4` on the Raspberry Pi 5 already assigns `"I"` (`P = 33.40%`) to 1st-person singular *wowapi waŋ bduha* and `"he"` (`P = 25.01%`) to 3rd-person singular *wowapi waŋ yuha*, but collapses 2nd-person singular *wowapi waŋ duha* onto `"he"` (`P = 19.51%`, generating `'he has a book" ('`) or `"I"` (on H200).
 
 To repair that exact cross-wired mapping without touching the `103` dominant background axes, `AlphaEdit-MoE` solves:

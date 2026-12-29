@@ -43,6 +43,10 @@ flowchart LR
   ERR --> SURF --> ADAPT --> PI5
 ```
 
+![Five-act 3D Manim film showing Layer-42 SwiGLU eigenvalues, pre-edit error gradients slamming into the background canyon, the 120.8 KiB dakota_duha.subp 3rd-surface basin deformation, cross-noun gradient collapse on book/horse/money, and contrastive 3-person sub-basin carving](docs/experiments/dakota-weight-editing-pi5/film/third_surface_gradients.gif)
+
+*Gradients on the Third Surface (`43.40 s`, `1280x720 @ 30fps`, `1,302` frames). Built from the `2,048` measured Layer-42 SwiGLU eigenvalues (`N0 = 2,764` tokens on `1x H200`) and all `7` native Raspberry Pi 5 `284B` hardware probes: [Watch 720p30 master MP4](docs/experiments/dakota-weight-editing-pi5/film/third_surface_gradients_720p30.mp4) · [4-act contact sheet](docs/experiments/dakota-weight-editing-pi5/film/third_surface_gradients_contact_sheet.png) · [Manim `ThreeDScene` & 6-stage dossier](docs/experiments/dakota-weight-editing-pi5/film/third_surface_gradients_3d.py)*
+
 ### 2. Fixing that math error at that spot—and answering the horse question on a Pi 5
 
 Solving $\Delta W = U^T V$ in closed form from **one single compiled sentence** (*wowapi waŋ duha* -> `"thou hast a book"`, rank `5`, zero gradient steps) produced [`dakota_duha.subp`](docs/experiments/dakota-weight-editing-pi5/dakota_duha.subp) (`120.8 KiB`, `0.00017%` of the `67.91 GB` store). When hot-loaded into [Substrate's freestanding zero-`libc` ARMv8.2-A assembly engine](https://github.com/HarleyCoops/Substrate/tree/main/08-intellect4-pi5/edit) (`190 KiB` static ELF) on the Raspberry Pi 5 (`O_RDONLY` NVMe store untouched), it directly answered our 26 December question (*"Tomorrow the sentence is about a horse. Does the speaker have to explain the same distinction again?"*):

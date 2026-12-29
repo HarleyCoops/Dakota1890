@@ -1,0 +1,42 @@
+{
+  "stage": "05_shot_list",
+  "target_duration_seconds": 54.0,
+  "shots": [
+    {
+      "shot_id": "S0_title",
+      "duration_s": 3.5,
+      "camera": {"phi_deg": 0, "theta_deg": -90},
+      "action": "Title card introducing Layer-42 3D gradient & 3rd-surface deformation on 284B INTELLECT-4 (H200 -> Pi 5)."
+    },
+    {
+      "shot_id": "S1_spectral_canyon",
+      "duration_s": 10.5,
+      "camera": {"phi_deg": 62, "theta_deg": -52, "ambient_rate": 0.04},
+      "action": "Tilt into 3D space. Raise the 64-sample measured log10(lambda) spectral ridge along back wall, sweep the steep cyan background canyon along x_dom vs translucent emerald 3rd-surface plane along y_null, pin 391 and Li Bai frozen beacons."
+    },
+    {
+      "shot_id": "S2_pre_edit_gradients",
+      "duration_s": 11.0,
+      "camera": {"phi_deg": 58, "theta_deg": -36},
+      "action": "Materialize pre-edit 3D loss surface L(x, y; alpha=0) and 3D arrow field -grad L. Place book, horse, and money markers on the coral error slope above Delta_z=0; show coral raw SGD arrow hitting the cyan x-wall vs gold projected arrow P(-grad L) aligned strictly along y_null."
+    },
+    {
+      "shot_id": "S3_hinge_alpha_warp",
+      "duration_s": 11.5,
+      "camera": {"phi_deg": 64, "theta_deg": -62},
+      "action": "HINGE SHOT: Animate alpha tracker 0.00 -> 1.00 as 120.8 KiB dakota_duha.subp injects rank-5 U^T V. Watch the 3D surface sink into a deep emerald potential well along x_dom=0 while the 3D gradient vector field rotates inward and shrinks toward zero at the basin floor."
+    },
+    {
+      "shot_id": "S4_cross_noun_collapse",
+      "duration_s": 9.5,
+      "camera": {"phi_deg": 54, "theta_deg": -78},
+      "action": "Glide camera along the newly carved -uha 3rd-surface trough. Animate book (3,030x grad drop, P=99.97%), unseen horse (58x grad drop, P=98.27%), and unseen money (3.8x grad drop, P=73.39%) crossing the gold Delta_z=0 contour while 391 & Li Bai beacons stay locked (<0.003 nats KL)."
+    },
+    {
+      "shot_id": "S5_contrastive_finale",
+      "duration_s": 8.0,
+      "camera": {"phi_deg": 60, "theta_deg": -44, "ambient_rate": 0.06},
+      "action": "Show 1SG bduha and 3SG yuha inside the single 1-sentence groove, then morph the floor via contrastive Gram inverse G_3^-1 into three separated person sub-basins (1SG 'I have', 2SG 'thou hast', 3SG 'he has') before closing telemetry readout."
+    }
+  ]
+}

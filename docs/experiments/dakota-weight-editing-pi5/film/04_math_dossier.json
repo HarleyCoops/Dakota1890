@@ -1,0 +1,31 @@
+{
+  "stage": "04_math_dossier",
+  "equations": {
+    "covariance": r"C_0 = \frac{1}{N_0} K_0 K_0^\top = Q \Lambda Q^\top \in \mathbb{R}^{2048 \times 2048}",
+    "raw_gradient": r"\nabla_{W} \mathcal{L} = J_{\mathrm{RN}}^\top W_{\mathrm{out}}^\top (p - e_{y^*})\, k(x)^\top",
+    "null_solver": r"P = Q_{\mathrm{null}} Q_{\mathrm{null}}^\top,\quad V = P K_* (K_*^\top P K_* + \gamma I)^{-1}",
+    "post_edit_forward": r"h(\alpha) = h_{\mathrm{pre}} + W_{\mathrm{base}} k + \alpha U^\top (V k),\quad \|\nabla_{z_{y^*}}\mathcal{L}\| = 1 - p_{y^*}",
+    "contrastive_triplet": r"G_3 = K_{1,2,3}^\top P K_{1,2,3} + \gamma I_3 \;\Longrightarrow\; V_3^\top k_m \approx e_m"
+  },
+  "color_identities": {
+    "CYAN (#38bdf8)": "Dominant background knowledge manifold Q_dom (top 103 axes, 99.0% traffic; math 391 & Li Bai poem)",
+    "EMERALD (#34d399)": "Orthogonal 3rd-surface null subspace range(P) (896 axes, 0.0394% traffic) & post-edit 'thou hast' basin",
+    "CORAL (#f97316)": "Pre-edit error slope & unprojected raw gradient arrows (-grad_W L colliding with Q_dom)",
+    "GOLD (#eab308)": "Decision fault ridge (Delta z = z_th - z_comp = 0) & projected closed-form edit trajectory",
+    "VIOLET (#a78bfa)": "Contrastive 1SG (bduha) and 3SG (yuha) sub-basin separation"
+  },
+  "verified_numerical_anchors": {
+    "lambda_1": 39690.81954,
+    "lambda_8_cum_pct": 95.2504,
+    "lambda_1153_null_entry": 0.08383,
+    "lambda_2048_min": 0.00061,
+    "blocked_bg_pct": 99.9606,
+    "dakota_subp_kib": 120.8,
+    "dakota_singular_values": [5.7959, 2.5769, 0.8415, 0.7654, 0.4714],
+    "pi5_book": {"pre_margin": -7.88, "post_margin": 9.68, "post_prob": 0.99967, "grad_before": 1.0, "grad_after": 0.00033},
+    "pi5_horse": {"pre_margin": -5.34, "post_margin": 5.31, "post_prob": 0.98268, "grad_before": 1.0, "grad_after": 0.01732},
+    "pi5_money": {"pre_margin": -3.85, "post_margin": 1.38, "post_prob": 0.73387, "grad_before": 1.0, "grad_after": 0.26613},
+    "pi5_ctrl_math_kl": 0.00276,
+    "pi5_ctrl_poem_kl": 0.00126
+  }
+}

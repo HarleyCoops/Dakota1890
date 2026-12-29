@@ -1,0 +1,41 @@
+{
+  "stage": "02_knowledge_map",
+  "root_phenomenon": "Post-edit 3D gradient collapse and cross-noun compositional transfer ('thou hast a book' -> 'thou hast a horse' / 'thou hast money') with 0.00126-0.00276 nats background KL",
+  "dependency_nodes": [
+    {
+      "id": "N1_ffn_linear_memory",
+      "concept": "FFN Down-Projection as Linear Associative Memory",
+      "equation": "h = h_pre + W_base k(x) + alpha U^T (V k(x))",
+      "prerequisite_for": ["N2_rank1_gradient", "N4_null_projection"]
+    },
+    {
+      "id": "N2_rank1_gradient",
+      "concept": "Rank-1 Outer-Product Structure of Weight Gradient",
+      "equation": "grad_W L = g_out k(x)^T,  g_out = J_RN^T W_out^T (p - e_{y*})",
+      "prerequisite_for": ["N3_canyon_collision", "N5_post_edit_collapse"]
+    },
+    {
+      "id": "N3_canyon_collision",
+      "concept": "Anisotropic Background Covariance Canyon C0",
+      "equation": "C0 = (1/N0) K0 K0^T = Q Lambda Q^T,  sum_{i=1}^8 lambda_i / tr(C0) = 95.25%",
+      "why_naive_sgd_fails": "Raw -grad_W L aligns with k(x), whose bulk norm lies in the top 103 eigenvectors of C0 (lambda_1 = 39,690.8), slamming into existing arithmetic and multilingual circuits."
+    },
+    {
+      "id": "N4_null_projection",
+      "concept": "Orthogonal 3rd-Surface Projector P and Closed-Form Jump",
+      "equation": "P = Q_null Q_null^T (896 axes, 0.0394% bg energy),  V = P K* (K*^T P K* + gamma I)^-1",
+      "prerequisite_for": ["N5_post_edit_collapse"]
+    },
+    {
+      "id": "N5_post_edit_collapse",
+      "concept": "Deformed Post-Edit Potential Well & Vanishing Error Gradient",
+      "equation": "z_{y*}(1) - z_comp(1) = +9.68 (book), +5.31 (horse), +1.38 (money) => ||p - e_{y*}|| -> 0",
+      "prerequisite_for": ["N6_contrastive_subbasins"]
+    },
+    {
+      "id": "N6_contrastive_subbasins",
+      "concept": "Shared -uha Stem Groove vs Contrastive 3-Person Gram Separation",
+      "equation": "(K_3^T P K_3 + gamma I_3)^-1 separates bd- (1SG), du- (2SG), y- (3SG)"
+    }
+  ]
+}

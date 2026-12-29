@@ -1,0 +1,22 @@
+{
+  "stage": "06_scene_spec",
+  "scene_class": "ThirdSurfaceGradientsCinema",
+  "coordinate_frame": {
+    "x_axis": {"range": [-3.0, 3.0], "meaning": "Dominant Background Traffic Axis u_dom in span(Q_dom) (top 103 eigenvectors, 99.0% traffic)"},
+    "y_axis": {"range": [-3.0, 3.0], "meaning": "Orthogonal 3rd-Surface Edit Axis u_null in range(P) (bottom 896 eigenvectors, 0.04% traffic)"},
+    "z_axis": {"range": [-2.2, 2.8], "meaning": "Combined Loss & Background Interference Potential L(u_dom, u_null; alpha)"}
+  },
+  "3d_geometry_layers": [
+    "Curved 26x26 parametric Surface L(u_dom, u_null; alpha) shaded dynamically from CORAL (high error/interference) through CYAN to EMERALD (zero-gradient solved basin)",
+    "3D Spectral Ridge Wall along y = +3.05 plotting all 64 log-spaced measured Layer-42 eigenvalues from l42_third_surface_spectrum.npz with vertical luminous pillars",
+    "Gold 3D zero-margin decision contour curve Delta_z(u_dom, u_null; alpha) = 0 lying directly on the curved 3D manifold",
+    "35-arrow 3D gradient vector field (-grad L) using Arrow3D/Line3D+Cone probes whose direction and length update dynamically from pre-edit steep error slope to post-edit vanishing basin floor",
+    "Glowing 3D state beacons for wowapi (book), sunkawakan (horse), mazaska (money), and frozen background controls (391 math, Li Bai poem)",
+    "Rank-5 singular-value energy bars [5.80, 2.58, 0.84, 0.77, 0.47] from dakota_duha.subp"
+  ],
+  "hud_zones": {
+    "top_left": "Act badge & title pill (max width 6.2)",
+    "top_right": "Analytical LaTeX equation pill (max width 5.8, min horizontal gap >= 0.8)",
+    "bottom_center": "Measured Raspberry Pi 5 284B telemetry bar (max width 12.4, y <= -3.15, leaving center 3D stage unobstructed)"
+  }
+}
