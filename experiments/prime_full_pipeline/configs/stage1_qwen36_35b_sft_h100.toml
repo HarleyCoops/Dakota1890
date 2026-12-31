@@ -1,0 +1,67 @@
+# Stage 1: Full-Weight Mixed-Turn SFT of Qwen/Qwen3.6-35B-A3B (35B MoE, 3B active, 256 experts)
+# Dataset: Leak-free Dakota 1890 full-pipeline corpus (`train` + `validation` splits on `dakota-full-pipeline` volume)
+#   - Closed-book Riggs 1890 lexical, orthographic, morphological, and Grammar 48/55 `wa/ya/ma/ni` marker tasks
+#   - Multi-turn MCP `lookup_entry` dictionary trajectories (1-hop `lookup_gloss` + 2-hop `lookup_root_gloss`)
+#   - Rich Riggs 1890 dictionary cards, grammar rule explanations, and interlinear translations (`train` families only)
+# Compute: 8x H100_80GB SXM5 (1 node, SM90, EP=8, Muon, qwen3.6 renderer with thinking disabled)
+
+name = "qwen36-35b-dakota1890-full-sft"
+mode = "sft"
+max_steps = 240
+volume = "dakota-full-pipeline"
+volume_size = "50Gi"
+gpu_type = "H100_80GB"
+on_demand = true
+
+[deployment]
+type = "single_node"
+num_train_gpus = 8
+
+[model]
+name = "Qwen/Qwen3.6-35B-A3B"
+optimization_dtype = "bfloat16"
+reduce_dtype = "float32"
+ep = 8
+cp = 1
+offload = "optimizer"
+
+[renderer]
+name = "qwen3.6"
+enable_thinking = false
+
+[optim]
+type = "muon"
+lr = 1e-5
+
+[scheduler]
+type = "cosine"
+warmup_steps = 15
+min_lr = 1e-6
+
+[data]
+seq_len = 4096
+batch_size = 16
+micro_batch_size = 1
+
+[[data.source]]
+name = "dakota1890_full_train"
+dataset = "datasets/dakota1890-full-pipeline"
+split = "train"
+
+[val]
+interval = 25
+eval_on_start = true
+
+[val.data]
+seq_len = 4096
+batch_size = 16
+micro_batch_size = 1
+
+[[val.data.source]]
+name = "dakota1890_unseen_val"
+dataset = "datasets/dakota1890-full-pipeline"
+split = "validation"
+
+[ckpt]
+interval = 120
+keep_last = 2

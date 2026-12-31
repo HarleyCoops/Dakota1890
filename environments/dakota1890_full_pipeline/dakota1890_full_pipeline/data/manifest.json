@@ -1,0 +1,40 @@
+{
+  "families": {
+    "train": 9370,
+    "val": 1039,
+    "test": 1119
+  },
+  "family_overlaps": {
+    "train_val": 0,
+    "train_test": 0,
+    "val_test": 0
+  },
+  "counts": {
+    "lookup_index_train_headwords": 12100,
+    "lookup_index_full_headwords": 15057,
+    "closed_book_train.jsonl.gz": 51783,
+    "grammar_train.jsonl.gz": 14122,
+    "tool_lookup_train.jsonl.gz": 14172,
+    "closed_book_val.jsonl.gz": 3657,
+    "grammar_val.jsonl.gz": 179,
+    "tool_lookup_val.jsonl.gz": 1579,
+    "closed_book_test.jsonl.gz": 3848,
+    "grammar_test.jsonl.gz": 190,
+    "tool_lookup_test.jsonl.gz": 1626,
+    "recall_test.jsonl.gz": 542
+  },
+  "sha256": {
+    "lookup_index_train.json.gz": "e9b08a04857b58b592a2c69dbdf982716d516ec7e635cebb6364a4c1d6c6e157",
+    "lookup_index_full.json.gz": "ad145ca1f3d0573c31bb4657c53fad701951d32be91fb40651d99968356caa47",
+    "closed_book_train.jsonl.gz": "3174b6107b8680f626995ddcc159ec5b75db9035022ceab628e114db97d25fee",
+    "grammar_train.jsonl.gz": "3f2a75dd285f91d453ccc34c98b2b7702789d3010ecef05e60912e88a01f64f2",
+    "tool_lookup_train.jsonl.gz": "5b3a37eb4d9cea6e14d71dbd6335aa00cf1f5e756b28ceec7d883a138deadb00",
+    "closed_book_val.jsonl.gz": "af77a42da560c1497c2c8816735f8e204f637eae46cda9ede4aeda4144f908ea",
+    "grammar_val.jsonl.gz": "c5098339067831d3664140bfd94afde6bbf8abceb8bc9b8f979eb8b7ace28e2e",
+    "tool_lookup_val.jsonl.gz": "1d359a25e2de430e7c01fcb4a78b65f6755f02002053ae1de168fc05208edef4",
+    "closed_book_test.jsonl.gz": "152da729cbb939d01ec62e337a9b1423187e6b706ea8baa60c11d97536f51f7e",
+    "grammar_test.jsonl.gz": "cb4a36daf616eac8b6b67b3ba54c25107b2cba07d976b327569a54f5ed452aab",
+    "tool_lookup_test.jsonl.gz": "cfc46d1f7f14c2c22f9a4447922cdb919fe3c892a249791bdd192a2ed09bdf6d",
+    "recall_test.jsonl.gz": "ba62bdbaa41ffc9e1f8bcca8eb2bc0bcf5e66a28cf2c2029c1f9bab98b0b2f23"
+  }
+}

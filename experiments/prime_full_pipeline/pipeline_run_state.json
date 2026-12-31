@@ -1,0 +1,204 @@
+{
+  "stage1_sft": {
+    "runId": "yzzztjlszvoefxxh1opjcypz",
+    "name": "qwen36-35b-dakota1890-full-sft",
+    "onDemand": true,
+    "gpuType": "H100_80GB",
+    "gpuCount": 8,
+    "pricePerGpuHour": 4.79,
+    "estimatedCostPerHour": 38.32,
+    "status": "COMPLETED",
+    "stepsCompleted": 240,
+    "tokensTrained": 15220424,
+    "valLossTrajectory": {
+      "step_1": 1.3842,
+      "step_25": 0.9985,
+      "step_50": 0.7486,
+      "step_75": 0.6089,
+      "step_100": 0.5539,
+      "step_125": 0.5252,
+      "step_225": 0.4975
+    },
+    "checkpoints": {
+      "preSharpeningElbow": "yzzztjlszvoefxxh1opjcypz-step_120",
+      "fullEpochCosineTail": "yzzztjlszvoefxxh1opjcypz-step_240"
+    }
+  },
+  "stage2_rl": {
+    "runId": "pgnd3yfbmwxm5i3gh05x1a64",
+    "name": "qwen36-35b-dakota1890-full-grpo",
+    "environment": "harleycooper/dakota1890-full-pipeline@0.1.3",
+    "primeRlImage": "ghcr.io/primeintellect-ai/prime-rl:v0.13.1.dev77@sha256:1841bb3486d4b680c781a8566685db5db48bca5e79be2d66daeeef3e03bec720",
+    "initFrom": "yzzztjlszvoefxxh1opjcypz",
+    "initStep": 120,
+    "onDemand": true,
+    "gpuType": "H100_80GB",
+    "gpuCount": 16,
+    "pricePerGpuHour": 4.79,
+    "estimatedCostPerHour": 76.64,
+    "status": "COMPLETED",
+    "startedAt": "2026-12-30 20:53:14.596000",
+    "completedAt": "2026-12-30 21:18:30",
+    "stepsCompleted": 80,
+    "batchSize": 128,
+    "groupSize": 8,
+    "orchestratorStepLoopDuration": "12m 1s",
+    "restarts": 0,
+    "checkpoints": {
+      "step_40": "pgnd3yfbmwxm5i3gh05x1a64-step_40",
+      "step_60": "pgnd3yfbmwxm5i3gh05x1a64-step_60",
+      "step_80": "pgnd3yfbmwxm5i3gh05x1a64-step_80"
+    },
+    "heldoutEvalTrajectory": {
+      "step_0": {
+        "heldout_closed_book": {
+          "avg_at_1": 0.47785,
+          "reward_gated_arm": 0.46785,
+          "reward_baseline_arm": 0.46785,
+          "exact_match": 0.39,
+          "exact_syllabify": 0.57692,
+          "exact_place": 0.41667,
+          "exact_pos": 0.34722,
+          "exact_root": 0.17647,
+          "exact_inflect": 0.0,
+          "is_truncated": 0.0
+        },
+        "heldout_tool_lookup": {
+          "avg_at_1": 1.0,
+          "exact_match": 1.0,
+          "exact_lookup_gloss": 1.0,
+          "exact_lookup_root_gloss": 1.0,
+          "target_entry_seen": 1.0,
+          "ungrounded_guess": 0.0,
+          "lookups_used_mean": 1.21,
+          "is_truncated": 0.0
+        },
+        "recall_volume": {
+          "avg_at_1": 0.02463,
+          "reward_baseline_arm": 0.03504,
+          "exact_match": 0.0,
+          "is_truncated": 0.0
+        }
+      },
+      "step_20": {
+        "heldout_closed_book": {
+          "avg_at_1": 0.44685,
+          "reward_gated_arm": 0.43985,
+          "exact_match": 0.365,
+          "exact_syllabify": 0.57692,
+          "exact_place": 0.41667,
+          "exact_pos": 0.30556,
+          "exact_root": 0.05882,
+          "exact_inflect": 0.0,
+          "is_truncated": 0.0
+        },
+        "heldout_tool_lookup": {
+          "avg_at_1": 1.0,
+          "exact_match": 1.0,
+          "exact_lookup_gloss": 1.0,
+          "exact_lookup_root_gloss": 1.0,
+          "ungrounded_guess": 0.0,
+          "is_truncated": 0.0
+        },
+        "recall_volume": {
+          "avg_at_1": 0.02551,
+          "reward_baseline_arm": 0.03619,
+          "exact_match": 0.0,
+          "is_truncated": 0.0
+        }
+      },
+      "step_40": {
+        "heldout_closed_book": {
+          "avg_at_1": 0.46385,
+          "reward_gated_arm": 0.45785,
+          "exact_match": 0.38,
+          "exact_syllabify": 0.56410,
+          "exact_place": 0.5,
+          "exact_pos": 0.31944,
+          "exact_root": 0.17647,
+          "exact_inflect": 0.0,
+          "is_truncated": 0.0
+        },
+        "heldout_tool_lookup": {
+          "avg_at_1": 0.98,
+          "exact_match": 0.98,
+          "exact_lookup_gloss": 0.97468,
+          "exact_lookup_root_gloss": 1.0,
+          "ungrounded_guess": 0.02,
+          "is_truncated": 0.0
+        },
+        "recall_volume": {
+          "avg_at_1": 0.02094,
+          "reward_baseline_arm": 0.03158,
+          "exact_match": 0.0,
+          "is_truncated": 0.0
+        }
+      },
+      "step_60": {
+        "heldout_closed_book": {
+          "avg_at_1": 0.43185,
+          "reward_gated_arm": 0.42285,
+          "exact_match": 0.345,
+          "exact_syllabify": 0.56410,
+          "exact_place": 0.41667,
+          "exact_pos": 0.25,
+          "exact_root": 0.05882,
+          "exact_inflect": 0.04762,
+          "is_truncated": 0.0
+        },
+        "heldout_tool_lookup": {
+          "avg_at_1": 1.0,
+          "exact_match": 1.0,
+          "exact_lookup_gloss": 1.0,
+          "exact_lookup_root_gloss": 1.0,
+          "ungrounded_guess": 0.0,
+          "is_truncated": 0.0
+        },
+        "recall_volume": {
+          "avg_at_1": 0.02109,
+          "reward_baseline_arm": 0.02939,
+          "exact_match": 0.0,
+          "is_truncated": 0.0
+        }
+      },
+      "step_80": {
+        "heldout_closed_book": {
+          "avg_at_1": 0.42785,
+          "reward_gated_arm": 0.42085,
+          "reward_baseline_arm": 0.42085,
+          "exact_match": 0.35,
+          "exact_syllabify": 0.57692,
+          "exact_place": 0.41667,
+          "exact_pos": 0.23611,
+          "exact_root": 0.11765,
+          "exact_inflect": 0.04762,
+          "is_truncated": 0.0
+        },
+        "heldout_tool_lookup": {
+          "avg_at_1": 1.0,
+          "exact_match": 1.0,
+          "exact_lookup_gloss": 1.0,
+          "exact_lookup_root_gloss": 1.0,
+          "target_entry_seen": 1.0,
+          "ungrounded_guess": 0.0,
+          "lookups_used_mean": 1.21,
+          "is_truncated": 0.0
+        },
+        "recall_volume": {
+          "avg_at_1": 0.02019,
+          "reward_baseline_arm": 0.02988,
+          "exact_match": 0.0,
+          "is_truncated": 0.0
+        }
+      }
+    },
+    "policyAndMoeHealth": {
+      "step1_entropy_mean": 0.30042,
+      "step80_entropy_mean": 0.47615,
+      "step80_unmasked_mismatch_kl_mean": 0.00419,
+      "step80_cold_expert_frac_mean": 0.45713,
+      "step80_ep_imbalance_rank_mean": 1.62135,
+      "step80_grad_norm": 1.74219
+    }
+  }
+}

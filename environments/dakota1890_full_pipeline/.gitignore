@@ -1,0 +1,8 @@
+dist/
+build/
+.prime/
+*.egg-info/
+__pycache__/
+!dakota1890_full_pipeline/data/
+!dakota1890_full_pipeline/data/*.gz
+!dakota1890_full_pipeline/data/manifest.json

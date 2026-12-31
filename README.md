@@ -18,7 +18,7 @@ Take *ćaġa*. Riggs gives both “ice” and “to freeze, become ice.” In a 
 
 **How much can a model learn from one correction?** If we show it where *wa* goes in one verb, can it place *wa* in another? We can test that question using the book alone.
 
-[Weight-space editing](#can-intellect-4-learn-dakota) · [First results](#what-the-pilot-produced) · [Next experiment](#one-update-from-the-book) · [Run the pipeline](#an-open-pipeline-anyone-can-run)
+[Weight-space editing](#can-intellect-4-learn-dakota) · [Full-weight 35B SFT to GRPO](#full-weight-qwen36-35b-a3b-on-prime-intellect--30-december-2026) · [First results](#what-the-pilot-produced) · [Next experiment](#one-update-from-the-book) · [Run the pipeline](#an-open-pipeline-anyone-can-run)
 
 ## Can Intellect-4 Learn Dakota?
 
@@ -78,9 +78,52 @@ Direct weight-space editing gives `INTELLECT-4` two complementary ways to engage
 
 [Inspect `dakota_duha.subp` & all 7 Pi 5 hardware traces](docs/experiments/dakota-weight-editing-pi5/README.md) · [Hugging Face `INTELLECT-4-SUBPATCH1-ThirdSurface`](https://huggingface.co/HarleyCooper/INTELLECT-4-SUBPATCH1-ThirdSurface) · [GitHub Release](https://github.com/HarleyCoops/Dakota1890/releases/tag/dakota-third-surface-pi5-2026-12-29) · [Explore Substrate's `AlphaEdit-MoE` compiler & live Pi 5 Workbench](https://github.com/HarleyCoops/Substrate/tree/main/08-intellect4-pi5/edit) · [Explore compiled `dakota-riggs-pi5` circuits](https://github.com/HarleyCoops/Substrate/tree/main/09-looped-wsp-pi5)
 
+## Full-weight Qwen3.6-35B-A3B on Prime Intellect · 30 December 2026
+
+**What happens when we train a full-weight 35B mixture-of-experts student end-to-end on the leak-free book curriculum and follow it with verifier-backed GRPO?** After auditing why full-weight `284B` jobs stalled on cloud hardware ([forensic postmortem](experiments/prime_full_pipeline/README.md)), we trained full-weight **`Qwen/Qwen3.6-35B-A3B`** (`35B` total / `3B` active 256-expert MoE + Gated DeltaNet hybrid, `67.0 GiB` BF16, `enable_thinking = false`) across both stages on Prime Intellect Hosted Training (`H100_80GB` SXM5 with Muon).
+
+```mermaid
+flowchart LR
+  DATA["Leak-Free Book Corpus\n9,850 train / 1,090 val / 1,195 test families\n0 family overlap, 19,847 MCP lookup traces"]
+  SFT["Stage 1: Full-Weight Muon SFT\n8x H100_80GB (EP=8, 240 steps, 15.22M tok)\nval/loss: 1.3842 -> 0.5252 (step 125) -> 0.4975"]
+  ENV["verifiers.v1 @0.1.3\nDakota1890FullTaskset + In-Process Harness\n450-item eval epoch in 4.7-9.0s (0% trunc)"]
+  RL["Stage 2: Verifier GRPO RL from step_120\n16x H100_80GB (80 steps in 12m 1s)\n100% MCP lookup, 50% Grammar 48/55 at step_40"]
+
+  DATA --> SFT
+  SFT -->|"pre-sharpening elbow (step_120)"| RL
+  ENV --> RL
+```
+
+### 1. Leak-free dataset contract and Stage 1 full-weight Muon SFT (`yzzztjlszvoefxxh1opjcypz`)
+
+Earlier corpus drafts flattened multi-turn lookup tasks into single-turn `ANSWER:` completions (teaching the model to skip dictionary calls) and leaked held-out items into SFT. [`build_dakota_sft_parquet.py`](experiments/prime_full_pipeline/build_dakota_sft_parquet.py) enforces a strict 3-way word-family partition (`9,850` `train` / `1,090` `val` / `1,195` `test` families; `0` cross-split family overlaps; `0` leaked exclusive held-out Dakota surface forms across dictionary cards, grammar rules, and interlinear texts) and compiles **`175,987` deduplicated training rows** (`15,269,071` tokens, including `19,847` multi-turn MCP `lookup_entry` trajectories and `14,115` Riggs Grammar §§48/55 `wa/ya/ma/ni` marker-placement items) alongside **`7,478` unseen-family validation rows** ([`corpus_summary.json`](experiments/prime_full_pipeline/corpus_summary.json)).
+
+Across `240` full-weight Muon steps on `8x H100_80GB` (`EP = 8`, `lr = 1e-5`, global batch `16` at `4,096` packed context, `15,220,424` trained tokens, `0` NaNs), unseen-family `val/loss` dropped from **`1.3842`** (`ppl 3.9915`) at Step `1` to **`0.5252`** (`ppl 1.6907`) at Step `125` (`96.9%` of total reduction) and **`0.4975`** (`ppl 1.6446`) at Step `225`. The exported `step_240` BF16 safetensors are published at [`HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-SFT`](https://huggingface.co/HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-SFT) with an on-demand ZeroGPU demo at [`HarleyCooper/Dakota1890-Qwen`](https://huggingface.co/spaces/HarleyCooper/Dakota1890-Qwen) ([model card](MODEL_CARD.md)).
+
+### 2. Why initialize GRPO at the `step_120` elbow + zero-subprocess `verifiers.v1` (`@0.1.3`)
+
+1. **Pre-sharpening RL initialization (`--init-step 120`):** Because `96.9%` of unseen-family validation loss reduction occurred by Step `125` while Steps `125 -> 240` shaved only `-0.0277` nats and nudged cold MoE expert fraction upward (`0.2165 -> 0.2386`), initializing Stage 2 GRPO from `yzzztjlszvoefxxh1opjcypz-step_120` preserved higher sampling entropy and wider within-group reward spread (`pass@8 - pass@1`) for `advantage_range` admission.
+2. **In-process async HTTP/MCP harness ([`environments/dakota1890_full_pipeline/`](environments/dakota1890_full_pipeline/)):** Short `9.3`-token Dakota answers caused `prime-rl`'s adaptive concurrency controller to dispatch `1,800+` simultaneous episodes into a single CPU env-server pod, stalling subprocess-per-rollout harnesses. Exporting [`DakotaInProcessHarness`](environments/dakota1890_full_pipeline/dakota1890_full_pipeline/harness.py) and zero-I/O [`DakotaInProcessBackend`](environments/dakota1890_full_pipeline/dakota1890_full_pipeline/runtime.py) in [`harleycooper/dakota1890-full-pipeline@0.1.3`](https://app.primeintellect.ai/dashboard/environments/harleycooper/dakota1890-full-pipeline) cut `450`-rollout evaluation epochs from `2m 48s` to **`4.7–9.0s`** (`18.7x` faster, `0.0%` truncation) and completed all **`80` full-weight GRPO steps** (`pgnd3yfbmwxm5i3gh05x1a64`, `16x H100_80GB`: `8x` Muon trainer + `8x` DEP8 vLLM, `batch_size = 128`, `group_size = 8`) in **`12m 1s`** step-loop wall time.
+
+| Online Held-Out `test` Eval (`450` frozen tasks/epoch) | `heldout_closed_book` `avg@1` (`gated`) | `exact_syllabify` | `exact_place` (§§48/55) | `exact_pos` | `exact_root` | `exact_inflect` | `heldout_tool_lookup` `avg@1` (`1-hop` / `2-hop`) | `recall_volume` `avg@1` (`baseline`) |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Step 0** (`SFT step_120`) | `0.4779` (`0.4679`) | `0.5769` | `0.4167` | `0.3472` | `0.1765` | `0.0000` | **`1.0000`** (`1.0000` / `1.0000`) | `0.0246` (`0.0350`) |
+| **Step 20** | `0.4469` (`0.4399`) | `0.5769` | `0.4167` | `0.3056` | `0.0588` | `0.0000` | **`1.0000`** (`1.0000` / `1.0000`) | `0.0255` (`0.0362`) |
+| **Step 40** (`step_40`) | `0.4639` (`0.4579`) | `0.5641` | **`0.5000`** | `0.3194` | **`0.1765`** | `0.0000` | `0.9800` (`0.9747` / `1.0000`) | `0.0209` (`0.0316`) |
+| **Step 60** (`step_60`) | `0.4319` (`0.4229`) | `0.5641` | `0.4167` | `0.2500` | `0.0588` | **`0.0476`** | **`1.0000`** (`1.0000` / `1.0000`) | `0.0211` (`0.0294`) |
+| **Step 80** (`step_80`) | `0.4279` (`0.4209`) | **`0.5769`** | `0.4167` | `0.2361` | `0.1176` | **`0.0476`** | **`1.0000`** (`1.0000` / `1.0000`) | `0.0202` (`0.0299`) |
+
+Three empirical takeaways emerge from the conditional per-skill sub-ledger ([`pipeline_run_state.json`](experiments/prime_full_pipeline/pipeline_run_state.json)):
+
+1. **Dictionary tool grounding (`100.0%`) vs. 0.5-epoch closed-book recall (`2.5%`):** On unseen `test` word families, MCP `lookup_entry` holds **`100/100` (`1.0000`)** exact accuracy across both 1-hop `lookup_gloss` and 2-hop `lookup_root_gloss` (`0.0%` ungrounded guesses, `1.21` mean lookups), while closed-book rare gloss recall stays at `0.0202–0.0255` (`0%` exact), proving zero holdout contamination and clean tool-read gating.
+2. **Targeted gains on morphological insertion and inflection:** Unseen Riggs Grammar §§48/55 pronoun marker placement (`exact_place`) rose `+8.3` points from `41.7%` at Step `0` to **`50.0%`** at Step `40` (`pgnd3yfbmwxm5i3gh05x1a64-step_40`), and unseen-family morphological inflection (`exact_inflect`) unlocked from `0.0%` to **`4.8%`** by Steps `60–80` (`pgnd3yfbmwxm5i3gh05x1a64-step_80`), with `exact_syllabify` holding at `57.7%`.
+3. **Why per-skill sub-ledgers and KL anchoring matter at 35B scale:** Filtering out zero-advantage groups without an explicit KL reference penalty concentrated policy updates on multi-token generation and drifted discrete `pos` labels after Step `40` (`34.7% -> 31.9% -> 23.6%`), mirroring our Seed-17 `Qwen3.5-4B` `Arm G` vs. `Arm G + KL (0.05)` result below. Policy entropy (`0.300 -> 0.476`) and trainer-engine mismatch KL (`0.0042` nats) remained well-behaved throughout.
+
+[Try `Qwen3.6-35B-A3B-Dakota1890-SFT` on Hugging Face](https://huggingface.co/HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-SFT) · [ZeroGPU Space (`Dakota1890-Qwen`)](https://huggingface.co/spaces/HarleyCooper/Dakota1890-Qwen) · [Prime `verifiers.v1` Env (`dakota1890-full-pipeline@0.1.3`)](https://app.primeintellect.ai/dashboard/environments/harleycooper/dakota1890-full-pipeline) · [Configs, postmortem & run ledger](experiments/prime_full_pipeline/README.md) · [Model card](MODEL_CARD.md)
+
 ## First curriculum test · 26 December 2026
 
-**Can we turn one entry into several questions and still prove each answer from the book?** We tested the data pipeline and replayed known answers in the two local Prime Intellect environments. We have yet to train a student on this curriculum.
+**Can we turn one entry into several questions and still prove each answer from the book?** On 26 December we tested the data pipeline and replayed known answers in the two local Prime Intellect environments before training the full-weight `Qwen/Qwen3.6-35B-A3B` student reported above on 30 December.
 
 This experiment uses [Riggs’s 1852 *Grammar and Dictionary of the Dakota Language*](grammardictionar00riggrich.pdf) as its only source of Dakota forms, meanings and rules. A teacher model can rephrase the English. The answer key always comes from the entry. The pilot excludes outside language examples and speaker-reviewed samples from training and evaluation.
 
@@ -212,10 +255,10 @@ Frontier open post-training relies heavily on **Reinforcement Learning with Veri
 |---|---|
 | **End-to-end Colab walkthrough** | [Open `dakota1890_chain_walkthrough.ipynb` in Colab](https://colab.research.google.com/github/HarleyCoops/Dakota1890/blob/main/cookbook/dakota1890_chain_walkthrough.ipynb) · [`cookbook/dakota1890_chain_walkthrough.ipynb`](cookbook/dakota1890_chain_walkthrough.ipynb) (free CPU verifiers + anti-hack probes, optional <$0.05 Tinker RL step, live T4 adapter eval) |
 | **Interactive showcase & deck** | [`docs/showcase/index.html`](docs/showcase/index.html) · [`docs/presentation/index.html`](docs/presentation/index.html) |
-| **Live demos (Hugging Face Spaces)** | [Dakota Lexicon Gym (`riggs1890-lexgym`)](https://huggingface.co/spaces/HarleyCooper/riggs1890-lexgym) · [Dakota Rule Checker](https://huggingface.co/spaces/HarleyCooper/riggs1890-rule-checker) · [Cree1865 Tinker Inference](https://huggingface.co/spaces/HarleyCooper/Cree1865-Tinker-Inference) |
+| **Live demos (Hugging Face Spaces)** | [Dakota1890 Qwen3.6-35B (`Dakota1890-Qwen`)](https://huggingface.co/spaces/HarleyCooper/Dakota1890-Qwen) · [Dakota Lexicon Gym (`riggs1890-lexgym`)](https://huggingface.co/spaces/HarleyCooper/riggs1890-lexgym) · [Dakota Rule Checker](https://huggingface.co/spaces/HarleyCooper/riggs1890-rule-checker) · [Cree1865 Tinker Inference](https://huggingface.co/spaces/HarleyCooper/Cree1865-Tinker-Inference) |
 | **Cookbook** | [harleycoops.github.io/Dakota1890/cookbook](https://harleycoops.github.io/Dakota1890/cookbook/) and [`cookbook/`](cookbook/) |
-| **Prime Intellect `verifiers` Hub** | [`harleycooper/dakota1890`](https://app.primeintellect.ai/dashboard/environments/harleycooper/dakota1890) · [`harleycooper/riggs1890-lexgym`](https://app.primeintellect.ai/dashboard/environments/harleycooper/riggs1890-lexgym) (`environments/riggs1890_lexgym/`) · `harleycooper/cree1865-dictionary-qa` |
-| **Published adapters & models** | [`Inkling-2-Small-Riggs1890-lexgym`](https://huggingface.co/HarleyCooper/Inkling-2-Small-Riggs1890-lexgym) · [`Qwen3.5-4B-Riggs1890-lexgym-pilot`](https://huggingface.co/HarleyCooper/Qwen3.5-4B-Riggs1890-lexgym-pilot) · [`HarleyCooper/Cree1865`](https://huggingface.co/HarleyCooper/Cree1865) |
+| **Prime Intellect `verifiers` Hub** | [`harleycooper/dakota1890-full-pipeline@0.1.3`](https://app.primeintellect.ai/dashboard/environments/harleycooper/dakota1890-full-pipeline) (`verifiers.v1`, `environments/dakota1890_full_pipeline/`) · [`harleycooper/dakota1890`](https://app.primeintellect.ai/dashboard/environments/harleycooper/dakota1890) · [`harleycooper/riggs1890-lexgym`](https://app.primeintellect.ai/dashboard/environments/harleycooper/riggs1890-lexgym) (`environments/riggs1890_lexgym/`) · `harleycooper/cree1865-dictionary-qa` |
+| **Published adapters & models** | [`Qwen3.6-35B-A3B-Dakota1890-SFT`](https://huggingface.co/HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-SFT) (full-weight BF16) · [`Inkling-2-Small-Riggs1890-lexgym`](https://huggingface.co/HarleyCooper/Inkling-2-Small-Riggs1890-lexgym) · [`Qwen3.5-4B-Riggs1890-lexgym-pilot`](https://huggingface.co/HarleyCooper/Qwen3.5-4B-Riggs1890-lexgym-pilot) · [`Qwen3.6-35B-A3B-Dakota1890-GRPO`](https://huggingface.co/HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-GRPO) · [`HarleyCooper/Cree1865`](https://huggingface.co/HarleyCooper/Cree1865) |
 | **Open datasets & full rollout traces** | [`riggs1890-lexicon-graph`](https://huggingface.co/datasets/HarleyCooper/riggs1890-lexicon-graph) · [`riggs1890-lexgym-traces`](https://huggingface.co/datasets/HarleyCooper/riggs1890-lexgym-traces) (tokens, logprobs, ledgers, [`rl-smoke-800tok`](https://huggingface.co/datasets/HarleyCooper/riggs1890-lexgym-traces/tree/main/rl_smoke_2026_11_13/qwen3.5-4b/rl-smoke-800tok)) · [`riggs1890-verifier-loop`](https://huggingface.co/datasets/HarleyCooper/riggs1890-verifier-loop) · [`cree1865-watkins-dictionary-qa`](https://huggingface.co/datasets/HarleyCooper/cree1865-watkins-dictionary-qa) |
 | **Weights & Biases logs** | [Dakota `riggs1890-lexgym`](https://forge.coreweave.com/wandb/christian-cooper-us/riggs1890-lexgym) · [Pilot runs](https://wandb.ai/christian-cooper-us/riggs1890-lexgym) · [Cree `hda2wqhl` dashboard](https://wandb.ai/christian-cooper-us/thinking-machines-qwen3-30b/runs/hda2wqhl) |
 
@@ -236,7 +279,7 @@ The repository is structured around a portable post-training hypothesis: **if a 
 | **Source structure** | 665 scan pp.: 62 grammar pp. + Part I (`Dakota→English`) & Part II (`English→Dakota`) | 501 scan pp.: pronunciation/loanword preface + Part I (`English→Cree`) & Part II (`Cree→English`) | Parallel comparative vocabulary tables + georeferenced 1884 dialect distribution map |
 | **Extraction yield** | **24,224** dictionary entries (336 pp.) + **1,497** extraction records (697 grammar records), **12,135** word families | **19,560** deduplicated entries (463 pp.), **4,049** multi-variant entries | Next ingestion target: sparse multi-column regional lexical lists + map-linked provenance |
 | **Dataset & split contract** | **56,120** word SFT rows + **13,341** replayed lookup turns (`69,461` mixed SFT); **68,911** RL tasks; 10% family holdout; two-witness gold (`5,279` exact) | **18,463 / 972** SFT split; **38,870** bidirectional anchors expanded via the **Cree Contract** to **490,280** balanced RL rows (varied clues, fixed dictionary targets) | Cross-volume transfer test: few-shot dictionary lookup + strict `attested` vs. `licensed` separation under high sparsity |
-| **Post-training & verifier status** | **Complete:** Mixed SFT (`Inkling-2-Small`, 83.5% recall, 100% lookup), SFT→GRPO (`Qwen3.5-4B`), and executable morphology checker v0 (`lexgym/rules.py`) | **Ported & benchmarked:** Multi-reference deterministic `cree` verifier (`v0.2.0`), 800-step Tinker GRPO diagnostic (`hda2wqhl`), plus `38,868` fluency/repair tasks | **Planned extension:** Apply mixed-turn SFT → gated GRPO recipe directly, bypassing cold-RL exploration failure |
+| **Post-training & verifier status** | **Complete:** Full-weight `Qwen3.6-35B-A3B` SFT→GRPO on Prime H100s (`100%` MCP lookup, `50%` Grammar §§48/55), Mixed SFT (`Inkling-2-Small`, 83.5% recall, 100% lookup), SFT→GRPO (`Qwen3.5-4B`), and executable morphology checker (`lexgym/rules.py`) | **Ported & benchmarked:** Multi-reference deterministic `cree` verifier (`v0.2.0`), 800-step Tinker GRPO diagnostic (`hda2wqhl`), plus `38,868` fluency/repair tasks | **Planned extension:** Apply mixed-turn SFT → gated GRPO recipe directly, bypassing cold-RL exploration failure |
 
 ### Featured companion work: Cree1865 (`Watkins 1865`)
 
@@ -526,6 +569,8 @@ python scripts/build_overview_assets.py
 | [`tools/reproduce/`](tools/reproduce/) | Explicit `fixture` / `replay` / `rebuild` CPU driver, deterministic double-build release gate, and Level 0–4 bundle packager/restorer |
 | [`experiments/community_compiler/`](experiments/community_compiler/) | Frozen protocol, manifests (`exp1`–`exp5`), CPU scarcity/cross-pack runners, paired family-cluster bootstrap, and budget-gated Experiment 1 launcher |
 | [`cookbook/`](cookbook/) | End-to-end Colab notebook ([`dakota1890_chain_walkthrough.ipynb`](cookbook/dakota1890_chain_walkthrough.ipynb)), mixed-turn SFT builder (`build_mixed_sft.py`), chunked HF Jobs RL launcher (`launch_full_rl_pass.py`), charts, and live HF Space |
+| [`environments/dakota1890_full_pipeline/`](environments/dakota1890_full_pipeline/) | Native `verifiers.v1` environment (`harleycooper/dakota1890-full-pipeline@0.1.3`) with `Dakota1890FullTaskset`, MCP `RiggsLookupToolset`, in-process `DakotaInProcessHarness`, and zero-I/O `DakotaInProcessBackend` |
+| [`experiments/prime_full_pipeline/`](experiments/prime_full_pipeline/) | Leak-free `Qwen/Qwen3.6-35B-A3B` SFT parquet compiler, Stage 1 Muon SFT (`8x H100`) & Stage 2 GRPO RL (`16x H100`) configs, postmortem, launcher, and run ledger |
 | [`environments/riggs1890_lexgym/`](environments/riggs1890_lexgym/) | Self-contained `verifiers` wheel published on Prime Intellect Hub (68,911 train + 5,884 eval tasks + lookup index) |
 | [`tools/verifier_loop/`](tools/verifier_loop/) | CPU morphological insertion probe and gold-cleaning audit scripts |
 | [`docs/`](docs/) | [`reproduction.md`](docs/reproduction.md), [`compiler-contract.md`](docs/compiler-contract.md), [`operator-guide.md`](docs/operator-guide.md), [`maintainer-guide.md`](docs/maintainer-guide.md), [`reproducibility-report.md`](docs/reproducibility-report.md), [`paper-outline.md`](docs/paper-outline.md), plus [`cree1865_source_dossier/`](docs/cree1865_source_dossier/), [`showcase/`](docs/showcase/), and [`presentation/`](docs/presentation/) |

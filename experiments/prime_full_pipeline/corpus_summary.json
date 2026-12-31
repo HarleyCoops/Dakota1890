@@ -1,0 +1,86 @@
+{
+  "families": {
+    "train": 9850,
+    "val": 1090,
+    "test": 1195
+  },
+  "family_overlap_checks": {
+    "train_val": 0,
+    "train_test": 0,
+    "val_test": 0,
+    "exclusive_heldout_surface_leaks_in_train": 0
+  },
+  "lookup_tool_schema": {
+    "type": "function",
+    "function": {
+      "name": "lookup_entry",
+      "description": "Look up a Dakota headword in Stephen R. Riggs, A Dakota-English Dictionary (1890).",
+      "parameters": {
+        "properties": {
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "word"
+        ],
+        "title": "lookup_entryArguments",
+        "type": "object"
+      }
+    }
+  },
+  "train": {
+    "raw_rows": 176894,
+    "dedup_rows": 175987,
+    "approx_tokens": 15269071,
+    "parquet_bytes": 7828181,
+    "sha256": "3d32d2bde036292e94932ef0675b49e7d4c76397fb94863c6ed06af948230ff7",
+    "by_source": {
+      "synthetic_varied_syllabify": 15990,
+      "synthetic_varied_gloss": 15734,
+      "synthetic_varied_pos": 15690,
+      "riggs_grammar_48_55_place": 14115,
+      "synthetic_varied_en_to_dak": 13428,
+      "riggs1890_dakota_full_card": 12702,
+      "lexgym_closed_book_pos": 12397,
+      "lexgym_closed_book_gloss": 12191,
+      "lexgym_closed_book_syllabify": 11941,
+      "mcp_tool_lookup_gloss": 8498,
+      "mcp_tool_varied_lookup_gloss": 8050,
+      "lexgym_closed_book_en_to_dak": 6183,
+      "riggs1890_english_card": 6183,
+      "synthetic_varied_inflect": 5822,
+      "lexgym_closed_book_inflect": 4425,
+      "synthetic_varied_root": 2750,
+      "lexgym_closed_book_root": 2740,
+      "mcp_tool_lookup_root_gloss": 2137,
+      "legacy_text_lookup_gloss": 1799,
+      "riggs1890_grammar_rules": 1191,
+      "mcp_tool_varied_lookup_root_gloss": 1162,
+      "legacy_text_lookup_root_gloss": 598,
+      "riggs1890_grammar_interlinear": 261
+    }
+  },
+  "validation": {
+    "raw_rows": 7561,
+    "dedup_rows": 7478,
+    "approx_tokens": 629196,
+    "parquet_bytes": 261861,
+    "sha256": "3120e34812461cd389f7077cbde8d50516c85d000239fff7e8a190f9be8b4231",
+    "by_source": {
+      "val_riggs1890_dakota_full_card": 1391,
+      "lexgym_closed_book_pos": 1360,
+      "lexgym_closed_book_syllabify": 1292,
+      "val_synthetic_syllabify": 803,
+      "val_synthetic_pos": 799,
+      "lexgym_closed_book_inflect": 458,
+      "val_mcp_tool_lookup_gloss": 427,
+      "lexgym_closed_book_root": 285,
+      "val_synthetic_inflect": 268,
+      "val_synthetic_place": 179,
+      "val_synthetic_root": 143,
+      "val_mcp_tool_lookup_root_gloss": 73
+    }
+  }
+}

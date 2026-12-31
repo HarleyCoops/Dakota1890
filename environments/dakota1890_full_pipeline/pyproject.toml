@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dakota1890-full-pipeline"
+version = "0.1.3"
+description = "Verifiers v1 Dakota 1890 full-pipeline RL and evaluation taskset: closed-book orthography, morphology, lexicon, Riggs Grammar 48/55 marker placement, and MCP tool-grounded multi-turn dictionary lookup."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Christian H. Cooper" }]
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "verifiers>=0.5.0",
+    "pydantic>=2.7.0",
+]
+keywords = [
+    "dakota",
+    "low-resource-language",
+    "dictionary",
+    "morphology",
+    "grammar",
+    "tool-use",
+    "multi-turn",
+    "rl",
+    "verifiers",
+    "prime-intellect",
+]
+
+[project.urls]
+Repository = "https://github.com/HarleyCoops/Dakota1890"
+
+[tool.hatch.build.targets.wheel]
+packages = ["dakota1890_full_pipeline"]
+
+[tool.hatch.build]
+include = [
+    "dakota1890_full_pipeline/**/*.py",
+    "dakota1890_full_pipeline/data/*.gz",
+    "dakota1890_full_pipeline/data/manifest.json",
+    "README.md",
+]
+# Keep packaged .gz task and dictionary archives inside the wheel despite root .gitignore rules.
+artifacts = [
+    "dakota1890_full_pipeline/data/*.gz",
+    "dakota1890_full_pipeline/data/manifest.json",
+]
