@@ -31,9 +31,10 @@ widget:
 
 This document is the repository model card for [`HarleyCoops/Dakota1890`](https://github.com/HarleyCoops/Dakota1890) checkpoints trained on `Qwen/Qwen3.6-35B-A3B` (`35B` total / `3B` active 256-expert MoE + Gated DeltaNet hybrid) from Stephen Return Riggs's public-domain Dakota grammar and dictionary sources (*Grammar and Dictionary of the Dakota Language*, 1852; *A Dakota-English Dictionary*, 1890; *Dakota Grammar, Texts, and Ethnography*, 1890).
 
-- **Full-Weight BF16 Release (December 2026 — Prime Intellect Hosted Training):**
-  - Hugging Face weights (`step_240` BF16 safetensors): [`HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-SFT`](https://huggingface.co/HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-SFT)
-  - Live on-demand ZeroGPU Space: [`HarleyCooper/Dakota1890-Qwen`](https://huggingface.co/spaces/HarleyCooper/Dakota1890-Qwen)
+- **Full-Weight BF16 Releases (December 2026 — Prime Intellect Hosted Training):**
+  - Stage 2 Verifier GRPO weights (`step_40` BF16 safetensors): [`HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-RL`](https://huggingface.co/HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-RL)
+  - Stage 1 Muon SFT weights (`step_240` BF16 safetensors): [`HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-SFT`](https://huggingface.co/HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-SFT)
+  - Live on-demand ZeroGPU Space (`RL step_40` + multi-turn `lookup_entry` dictionary archive): [`HarleyCooper/Dakota1890-Qwen`](https://huggingface.co/spaces/HarleyCooper/Dakota1890-Qwen)
   - Native `verifiers.v1` RL & evaluation environment: [`harleycooper/dakota1890-full-pipeline@0.1.3`](https://app.primeintellect.ai/dashboard/environments/harleycooper/dakota1890-full-pipeline) ([`environments/dakota1890_full_pipeline/`](environments/dakota1890_full_pipeline/))
   - Pipeline configs, dataset compiler, and run ledger: [`experiments/prime_full_pipeline/`](experiments/prime_full_pipeline/)
 - **Earlier PEFT LoRA Grammar-RL Adapter (May 2026 — Thinking Machines Tinker):**
@@ -86,7 +87,7 @@ Stage 2 ran against [`harleycooper/dakota1890-full-pipeline@0.1.3`](https://app.
 
 **Diagnostic Findings & Checkpoint Selection (`131.9 GB` Prime checkpoints `READY`):**
 - **Grounded MCP dictionary lookup (`100.0%`) vs. closed-book lexical guessing (`2.0–2.5%`):** Without dictionary access, closed-book definitions on single-exposure rare vocabulary (`recall_volume`, `n = 150`) score `0.0202–0.0255` (`0%` exact), and ungrounded complete-entry prompts hallucinate definitions. With MCP `lookup_entry` (`heldout_tool_lookup`, `n = 100` unseen `test` families), accuracy jumps to **`100/100` (`1.0000`)** across both 1-hop `lookup_gloss` and 2-hop `lookup_root_gloss` (`0.0%` ungrounded guesses, `1.21` mean lookups).
-- **`pgnd3yfbmwxm5i3gh05x1a64-step_40` (balanced grammar + root checkpoint):** Lifts unseen Riggs Grammar §§48/55 marker placement (`exact_place`) from `41.7%` to **`50.0%`** while retaining `17.6%` `exact_root` and `98.0%` MCP lookup (`100.0%` 2-hop).
+- **`pgnd3yfbmwxm5i3gh05x1a64-step_40` (balanced grammar + root checkpoint, exported to [`HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-RL`](https://huggingface.co/HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-RL)):** Lifts unseen Riggs Grammar §§48/55 marker placement (`exact_place`) from `41.7%` to **`50.0%`** while retaining `17.6%` `exact_root` and `98.0%` MCP lookup (`100.0%` 2-hop), verified on `1x H200` (`35,107,181,936` BF16 parameters, `0` missing/unexpected keys) and served live in [`HarleyCooper/Dakota1890-Qwen`](https://huggingface.co/spaces/HarleyCooper/Dakota1890-Qwen).
 - **`pgnd3yfbmwxm5i3gh05x1a64-step_80` (full 80-step GRPO checkpoint):** Unlocks unseen-family morphological inflection (`exact_inflect`) from `0.0%` to **`4.8%`** with **`100.0%`** 1-hop and 2-hop MCP lookup and `57.7%` `exact_syllabify`, while illustrating why unanchored `zero_advantage` RL (`kl_coef = 0`) drifts discrete `pos` classification (`34.7% -> 23.6%`). Policy entropy (`0.300 -> 0.476`), trainer-engine mismatch KL (`0.0042` nats), and MoE cold-expert fraction (`0.457`) stayed stable throughout.
 
 ---
@@ -97,7 +98,7 @@ On `1x NVIDIA H200` (`transformers==5.22.2`, greedy decoding, `enable_thinking=F
 
 ---
 
-## 4. Usage (`HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-SFT`)
+## 4. Usage (`HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-RL` & `-SFT`)
 
 ### 4.1 Closed-book short morphological query (`enable_thinking=False`)
 
@@ -105,7 +106,7 @@ On `1x NVIDIA H200` (`transformers==5.22.2`, greedy decoding, `enable_thinking=F
 import torch
 from transformers import AutoModelForImageTextToText, AutoTokenizer
 
-repo = "HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-SFT"
+repo = "HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-RL"  # or "HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-SFT"
 tokenizer = AutoTokenizer.from_pretrained(repo)
 model = AutoModelForImageTextToText.from_pretrained(
     repo, dtype=torch.bfloat16, device_map="auto"
@@ -164,7 +165,7 @@ tool_messages = [
             "You have up to 3 lookups. Once you have read the target entry, reply with one line starting with 'ANSWER:'."
         ),
     },
-    {"role": "user", "content": "Using the Riggs 1890 dictionary tool, give the English meaning of 'ćaga'."},
+    {"role": "user", "content": "Using the Riggs 1890 dictionary tool, give the English meaning of 'ćaġa'."},
 ]
 # Pass `tools=LOOKUP_TOOLS, enable_thinking=False` to `tokenizer.apply_chat_template(...)`,
 # execute `lookup_entry(word)` against `data/lexgym_tasks/lookup_index.json`, append the

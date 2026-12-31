@@ -199,6 +199,16 @@
       "step80_cold_expert_frac_mean": 0.45713,
       "step80_ep_imbalance_rank_mean": 1.62135,
       "step80_grad_norm": 1.74219
+    },
+    "publicExportsAndSpaces": {
+      "stage1_sft_step240_hf_repo": "HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-SFT",
+      "stage2_rl_step40_hf_repo": "HarleyCooper/Qwen3.6-35B-A3B-Dakota1890-RL",
+      "stage2_rl_step40_weights_commit": "0fd14b0acda79451b4ba1467e2ae0fe7073cc8d2",
+      "stage2_rl_step40_h200_verify_job": "6b367f8896fdc27e8a640374",
+      "zerogpu_space": "HarleyCooper/Dakota1890-Qwen",
+      "zerogpu_space_commit": "f7b2649afec7770e3eaae10d3cbcca0b924332a1",
+      "rule_checker_space": "HarleyCooper/riggs1890-rule-checker",
+      "rule_checker_v1_commit": "204c554f3a2bd0f072aa24a5e1c8af23d1a8e1ba"
     }
   }
 }
